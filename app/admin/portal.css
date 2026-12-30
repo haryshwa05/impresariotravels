@@ -452,3 +452,13 @@
     flex-direction: column;
   }
 }
+.mailState {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #e6f5ec;
+  color: var(--deep) !important;
+}
+.mailState.off {
+  background: #fff4d9;
+  color: #6b4a00 !important;
+}

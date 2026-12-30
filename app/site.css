@@ -1,0 +1,602 @@
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+main {
+  display: block;
+}
+/* WhatsApp's own green fails contrast with white text, so use a darker shade of it. */
+.whatsapp {
+  background: #0f7a4a;
+  color: white;
+}
+.whatsapp:hover {
+  background: #0b613a;
+}
+.ghost {
+  border: 1px solid #ffffffb8;
+  color: white;
+  background: #08242933;
+}
+.ghost:hover {
+  background: white;
+  color: var(--ink);
+}
+.heroActions,
+.successActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.heroCopy .ghost svg {
+  color: inherit;
+}
+.success .successActions {
+  justify-content: center;
+}
+.success .successActions .pill {
+  margin: 22px 0 0;
+}
+.waFloat {
+  position: fixed;
+  right: clamp(14px, 2vw, 30px);
+  bottom: clamp(14px, 2vw, 30px);
+  z-index: 8;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #0f7a4a;
+  color: white;
+  box-shadow: 0 8px 24px #03302540;
+  transition: transform 0.2s, background 0.2s;
+}
+.waFloat:hover {
+  transform: translateY(-3px);
+  background: #0b613a;
+}
+.waFloat svg {
+  width: 26px;
+  height: 26px;
+}
+.submenu.ideas {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 4px 14px;
+  padding: 16px;
+}
+.submenu.ideas b {
+  display: block;
+  padding: 4px 14px 6px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.submenu.ideas a {
+  padding: 9px 14px;
+}
+.cardPrice {
+  margin-top: 9px;
+  font-weight: 650;
+  color: var(--deep);
+}
+.chip.deal {
+  left: auto;
+  right: 16px;
+  top: auto;
+  bottom: 14px;
+  background: var(--gold);
+}
+.cardLink:hover .cardPhoto {
+  box-shadow: 0 14px 34px #0432321f;
+}
+.cardPhoto {
+  transition: box-shadow 0.3s;
+}
+
+/* Tour page */
+.tourTop {
+  padding-top: 26px;
+}
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.crumbs > * + *:before {
+  content: '/';
+  margin: 0 9px;
+  color: #a9b8b5;
+}
+.crumbs a:hover {
+  color: var(--green);
+  text-decoration: underline;
+}
+.tourTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  margin: 24px 0 26px;
+}
+.tourTitle h1 {
+  font-size: clamp(2.6rem, 5.4vw, 5rem);
+  overflow-wrap: anywhere;
+}
+.tourTools {
+  display: flex;
+  gap: 9px;
+}
+.mosaic {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  height: clamp(300px, 46vw, 560px);
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: 1fr 1fr;
+  border-radius: 24px;
+  overflow: hidden;
+}
+.mosaic > button:not(.pill) {
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+}
+.mosaic > button:not(.pill):focus-visible {
+  outline-offset: -5px;
+}
+.mosaic img {
+  transition: transform 0.7s cubic-bezier(0.23, 0.63, 0.38, 0.99);
+}
+.mosaic > button:hover img {
+  transform: scale(1.035);
+}
+.mosaic > button:first-child {
+  grid-area: 1/1/3/3;
+}
+.count1 > button:first-child {
+  grid-area: 1/1/3/5;
+}
+.count2 > button:nth-child(2) {
+  grid-area: 1/3/3/5;
+}
+.count3 > button:nth-child(2) {
+  grid-area: 1/3/2/5;
+}
+.count3 > button:nth-child(3) {
+  grid-area: 2/3/3/5;
+}
+.count4 > button:nth-child(2) {
+  grid-area: 1/3/2/5;
+}
+.allPhotos {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  min-height: 42px;
+  padding: 0.7rem 1.1rem;
+}
+.viewer picture {
+  height: min(72dvh, 620px);
+  background: #0b2427;
+}
+.viewer img {
+  object-fit: contain;
+}
+.viewerBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 13px;
+}
+.tourBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: clamp(34px, 6vw, 92px);
+  padding-block: 44px 80px;
+  align-items: start;
+}
+.tourMain > section {
+  margin-top: 54px;
+}
+.tourMain h2,
+.faqs h2 {
+  font-size: clamp(1.9rem, 2.7vw, 2.65rem);
+  margin-bottom: 22px;
+}
+.tourMain > section > p,
+.tourMain > section > small {
+  color: var(--muted);
+  max-width: 68ch;
+}
+.tourMain > section > small {
+  margin-top: 16px;
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+  font-weight: 600;
+}
+.facts span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.facts svg,
+.stays svg {
+  color: var(--green);
+}
+.lead {
+  font-size: clamp(1.18rem, 1.6vw, 1.42rem);
+  line-height: 1.6;
+  margin-top: 22px;
+  color: #35525a;
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+.days {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.days li {
+  position: relative;
+  padding: 0 0 26px 44px;
+}
+.days li:before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 5px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 3px solid var(--green);
+  background: white;
+  z-index: 1;
+}
+.days li:not(:last-child):after {
+  content: '';
+  position: absolute;
+  left: 13px;
+  top: 12px;
+  bottom: -6px;
+  border-left: 2px dashed #b9d5cf;
+}
+.days b {
+  color: var(--green);
+  font-size: 0.94rem;
+}
+.days p {
+  margin-top: 2px;
+  font-size: 1.06rem;
+  max-width: 62ch;
+}
+.routeMap {
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+}
+.routeMap img {
+  height: auto;
+}
+.routeMap figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 16px 20px;
+}
+.routeMap ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  margin: 0;
+  padding-left: 20px;
+  font-weight: 550;
+}
+.routeMap li::marker {
+  color: var(--orange);
+  font-weight: 700;
+}
+.includes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+}
+.includes ul,
+.stays {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 0;
+}
+.includes li {
+  display: flex;
+  gap: 10px;
+  padding: 6px 0;
+}
+.includes li svg {
+  color: var(--green);
+  margin-top: 4px;
+}
+.includes .not li svg {
+  color: #b5533a;
+}
+.stays {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+.stays li {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+.stays b,
+.stays span {
+  display: block;
+}
+.faqs details {
+  border-top: 1px solid var(--border);
+}
+.faqs details:last-child {
+  border-bottom: 1px solid var(--border);
+}
+.faqs summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 0;
+  font-weight: 620;
+  font-size: 1.06rem;
+  cursor: pointer;
+  list-style: none;
+}
+.faqs summary::-webkit-details-marker {
+  display: none;
+}
+.faqs summary svg {
+  color: var(--green);
+  transition: transform 0.2s;
+}
+.faqs details[open] summary svg {
+  transform: rotate(180deg);
+}
+.faqs details p {
+  color: var(--muted);
+  max-width: 68ch;
+  padding-bottom: 20px;
+  line-height: 1.65;
+}
+.bookCard {
+  position: sticky;
+  top: 108px;
+  display: grid;
+  gap: 13px;
+  padding: 26px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  box-shadow: 0 14px 40px #062e3912;
+}
+.bookCard .pill {
+  width: 100%;
+}
+.bookCard .inline {
+  justify-content: center;
+  padding: 4px;
+}
+.bookCard > small {
+  text-align: center;
+}
+.priceBlock strong {
+  font: 400 2.1rem/1.15 var(--serif), Georgia, serif;
+  letter-spacing: -0.02em;
+}
+.priceBlock p small {
+  display: inline;
+}
+.priceBlock s {
+  color: var(--muted);
+}
+.offerTag {
+  display: inline-block;
+  background: var(--gold);
+  font-weight: 650;
+  font-size: 0.85rem;
+  padding: 5px 12px;
+  border-radius: 20px;
+  margin-bottom: 9px;
+}
+.similar {
+  border-top: 1px solid var(--border);
+  padding-top: 60px;
+}
+.tourBar {
+  display: none;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin: 0 0 26px;
+}
+.steps i {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--border);
+  transition: background 0.3s;
+}
+.steps .on {
+  background: var(--green);
+}
+.sheetText h2:focus {
+  outline: none;
+}
+.stepBar {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+.stepBar .primary {
+  margin-left: auto;
+}
+.orChat {
+  text-align: center;
+  font-size: 0.96rem !important;
+}
+.orChat a,
+.formGrid small a,
+.prose a {
+  color: var(--green);
+  text-decoration: underline;
+}
+.textPage {
+  padding-block: 60px 100px;
+}
+.textPage h1,
+.missing h1 {
+  font-size: clamp(2.7rem, 5vw, 4.6rem);
+}
+.missing .pill {
+  margin: 26px auto 0;
+}
+.prose {
+  max-width: 70ch;
+  font-size: 1.06rem;
+  line-height: 1.7;
+}
+.prose h2 {
+  font-size: clamp(1.55rem, 2.2vw, 2.05rem);
+  margin: 42px 0 12px;
+}
+.prose p {
+  color: #3f585d;
+  margin-top: 12px;
+  white-space: pre-line;
+}
+.prose ul {
+  padding-left: 21px;
+  color: #3f585d;
+}
+.prose li {
+  margin: 7px 0;
+}
+.prose li::marker {
+  color: var(--orange);
+}
+.footPages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding-bottom: 28px;
+  font-size: 0.93rem;
+  color: #d7e6e4;
+}
+.footPages a:hover {
+  text-decoration: underline;
+}
+.social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+}
+@media (max-width: 1050px) {
+  .submenu.ideas {
+    grid-template-columns: 1fr 1fr;
+    padding: 12px 6px;
+  }
+  .nav.visible {
+    max-height: calc(100dvh - 68px);
+    overflow-y: auto;
+  }
+  .tourBody {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 60px;
+  }
+  .bookCard {
+    display: none;
+  }
+  .tourBar {
+    position: sticky;
+    bottom: 0;
+    z-index: 9;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px max(5%, 16px) max(11px, env(safe-area-inset-bottom));
+    background: white;
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -8px 24px #062e3914;
+  }
+  .tourBar > div {
+    margin-right: auto;
+    line-height: 1.25;
+  }
+  .tourBar .round {
+    border: 0;
+    width: 48px;
+    height: 48px;
+  }
+}
+@media (max-width: 650px) {
+  .mosaic {
+    height: auto;
+    border-radius: 18px;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: none;
+    grid-auto-rows: 27vw;
+  }
+  .mosaic > button:first-child {
+    grid-area: 1/1/3/3;
+  }
+  .count2 > button:nth-child(2) {
+    grid-area: auto/1/auto/3;
+  }
+  .mosaic > button:nth-child(n + 4):not(.pill) {
+    display: none;
+  }
+  .count3 > button:nth-child(n):not(:first-child),
+  .count4 > button:nth-child(n):not(:first-child) {
+    grid-area: auto;
+  }
+  .includes {
+    grid-template-columns: 1fr;
+  }
+  .tourMain > section {
+    margin-top: 42px;
+  }
+  .tourTitle {
+    align-items: flex-start;
+    margin: 18px 0;
+  }
+  .submenu.ideas a {
+    padding: 9px 10px;
+    white-space: normal;
+  }
+  .submenu.ideas b {
+    padding-inline: 10px;
+  }
+  .footBar {
+    padding-right: 66px;
+  }
+}

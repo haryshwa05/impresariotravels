@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import worker from '../worker/index.js';
+import worker from '../node_modules/.cache/impresario/worker.mjs';
 import { defaults, photos, thumb, imagePath } from '../app/content.js';
 
 function database() {
   const db = new DatabaseSync(':memory:');
-  db.exec(readFileSync(new URL('../drizzle/0000_chubby_gunslinger.sql', import.meta.url), 'utf8'));
+  for (const f of readdirSync('drizzle').filter((f) => f.endsWith('.sql')).sort()) db.exec(readFileSync('drizzle/' + f, 'utf8'));
   return {
     prepare(sql) {
       let args = [];

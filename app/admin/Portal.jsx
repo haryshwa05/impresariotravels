@@ -412,10 +412,10 @@ function Settings({ content, save, pending, message }) {
   );
 }
 
-function Enquiries({ requests, change, reload, busy }) {
+function Enquiries({ requests, change, reload, busy, mail }) {
   const [filter, setFilter] = useState('All');
-  const shown = requests.filter((r) => filter === 'All' || r.status === filter);
-  const statuses = ['New', 'Contacted', 'Quoted', 'Closed'];
+  const shown = requests.filter((r) => filter === 'All' ? r.status !== 'Spam' : r.status === filter);
+  const statuses = ['New', 'Contacted', 'Quoted', 'Closed', 'Spam'];
   return (
     <>
       <div className="split">
@@ -425,6 +425,11 @@ function Enquiries({ requests, change, reload, busy }) {
           Refresh
         </button>
       </div>
+      <p className={'mailState' + (mail.on ? '' : ' off')}>
+        {mail.on
+          ? 'Email alerts are on. New enquiries are sent to ' + mail.to + '.'
+          : 'Email alerts are off. New enquiries are saved here, but nobody is emailed. Your developer can connect an email provider; see the README.'}
+      </p>
       <div className="row filtersAdmin">
         {['All', ...statuses].map((status) => (
           <button key={status} aria-pressed={status === filter} onClick={() => setFilter(status)}>
@@ -476,10 +481,12 @@ function Enquiries({ requests, change, reload, busy }) {
               <Phone size={16} />
               {c.phone}
             </a>
-            <a className="textBtn" href={'mailto:' + c.email}>
-              <Mail size={16} />
-              {c.email}
-            </a>
+            {c.email && (
+              <a className="textBtn" href={'mailto:' + c.email}>
+                <Mail size={16} />
+                {c.email}
+              </a>
+            )}
           </div>
         </article>
       ))}
@@ -491,7 +498,8 @@ export default function Portal() {
   const [state, setState] = useState('loading'),
     [content, setContent] = useState(defaults),
     [rev, setRev] = useState(0),
-    [requests, setRequests] = useState([]);
+    [requests, setRequests] = useState([]),
+    [mail, setMail] = useState({ on: false, to: '' });
   const [section, setSection] = useState('Tours'),
     [edit, setEdit] = useState(null),
     [query, search] = useState(''),
@@ -516,6 +524,7 @@ export default function Portal() {
       }
       setContent(r.content || defaults);
       setRequests(r.enquiries);
+      setMail({ on: r.mail, to: r.recipient });
       setRev(r.revision);
       setState('ready');
     } catch (e) {
@@ -711,7 +720,7 @@ export default function Portal() {
               </div>
             )}
             {section === 'Enquiries' ? (
-              <Enquiries requests={requests} change={status} reload={load} busy={busy} />
+              <Enquiries requests={requests} change={status} reload={load} busy={busy} mail={mail} />
             ) : section === 'Website' ? (
               <Settings content={content} save={(next) => save(next)} pending={busy} message={error} />
             ) : edit ? (
