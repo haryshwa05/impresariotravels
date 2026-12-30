@@ -1,0 +1,454 @@
+.portal {
+  min-height: 100svh;
+  background: #f2f6f5;
+}
+.deskWrap {
+  width: min(92%, 1180px);
+  margin-inline: auto;
+}
+.deskTop {
+  background: white;
+  border-bottom: 1px solid var(--border);
+}
+.deskTop .split {
+  min-height: 78px;
+}
+.deskTop .logo {
+  width: 184px;
+  margin-left: -9px;
+}
+.split,
+.row,
+.textBtn,
+.notice,
+.visibility,
+.filtersAdmin {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.split {
+  justify-content: space-between;
+}
+.row {
+  flex-wrap: wrap;
+}
+.textBtn,
+.notice,
+.visibility {
+  gap: 7px;
+}
+.textBtn {
+  color: var(--green);
+  font-size: 0.93rem;
+  font-weight: 600;
+}
+.textBtn:hover {
+  text-decoration: underline;
+}
+.danger {
+  color: #b5372b;
+}
+.desk {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 54px;
+  padding-block: 52px;
+}
+.desk aside {
+  position: sticky;
+  top: 35px;
+  align-self: start;
+}
+.desk aside h2 {
+  font-size: 2rem;
+  margin-bottom: 24px;
+}
+.desk nav {
+  display: grid;
+  gap: 6px;
+}
+.desk nav button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 12px;
+  text-align: left;
+  font-weight: 550;
+  padding: 13px 16px;
+}
+.desk nav button:hover,
+.round:hover {
+  background: #e3eeeb;
+}
+.desk nav button[aria-pressed='true'] {
+  background: var(--ink);
+  color: white;
+}
+.desk nav b {
+  margin-left: auto;
+  padding: 2px 8px;
+  background: #f8c964;
+  color: var(--ink);
+  font-size: 0.8rem;
+  border-radius: 10px;
+}
+.portal h1 {
+  font-size: clamp(2.4rem, 4vw, 3.45rem);
+}
+.portal p {
+  color: var(--muted);
+  line-height: 1.65;
+  margin: 15px 0;
+}
+.gate {
+  margin: 10svh auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(92%, 860px);
+  border-radius: 24px;
+  background: white;
+  overflow: hidden;
+  box-shadow: 0 10px 38px #1338320c;
+}
+.gateCopy {
+  padding: 54px 42px;
+}
+.gateCopy > svg {
+  color: var(--green);
+  margin-bottom: 18px;
+}
+.gateCopy .pill {
+  margin-top: 25px;
+}
+.workspace {
+  min-width: 0;
+}
+.panel {
+  padding: 32px;
+  background: white;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  margin-bottom: 18px;
+}
+.panel h2 {
+  font-family: var(--sans);
+  font-size: 1.75rem;
+  letter-spacing: -0.035em;
+  font-weight: 650;
+}
+.panel .formGrid {
+  margin: 28px 0;
+  gap: 20px;
+}
+.panel h3 {
+  margin-bottom: 12px;
+}
+.panel .tick {
+  flex-direction: row;
+  gap: 12px;
+  align-items: center;
+  cursor: pointer;
+  font-size: 1rem;
+}
+.tick input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green);
+}
+.controlRow {
+  display: flex;
+  gap: 15px;
+  margin-block: 26px 18px;
+}
+.controlRow label {
+  flex: 1;
+  position: relative;
+}
+.controlRow label svg {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  color: var(--muted);
+}
+.controlRow input {
+  padding-left: 44px;
+}
+.controlRow select,
+.enquiryCard select {
+  max-width: 172px;
+}
+.list {
+  padding: 0 22px;
+}
+.tourRow,
+.photoRow,
+.serviceEdit {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.tourRow {
+  padding: 16px 0;
+}
+.tourRow + .tourRow {
+  border-top: 1px solid var(--border);
+}
+.tourRow img,
+.photoRow img {
+  width: 90px;
+  height: 68px;
+  border-radius: 10px;
+}
+.tourName {
+  text-align: left;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.tourName strong {
+  font-weight: 650;
+  font-size: 1.08rem;
+  line-height: 1.2;
+}
+.tourName small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 4px;
+}
+.tourName small svg:last-child:not(:first-child) {
+  color: #dd9519;
+}
+.tourName:hover {
+  color: var(--green);
+}
+.visibility {
+  background: #f3f3f2;
+  border-radius: 20px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  padding: 7px 13px;
+}
+.live {
+  background: #e9f7ee;
+  color: var(--green);
+}
+.actions .round,
+.portal .round {
+  width: 38px;
+  height: 38px;
+}
+.order {
+  display: grid;
+}
+.order button {
+  height: 25px;
+  width: 26px;
+}
+.order button:disabled {
+  opacity: 0.2;
+  cursor: default;
+}
+.notice {
+  position: fixed;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: white;
+  padding: 15px 20px;
+  border-radius: 12px;
+  z-index: 5;
+  box-shadow: 0 5px 10px #05282420;
+}
+.portal .error {
+  margin-bottom: 15px;
+}
+.portal input[hidden] {
+  display: none;
+}
+.photoRow {
+  background: var(--soft);
+  padding: 15px;
+  border-radius: 13px;
+}
+.photoRow img {
+  width: 124px;
+  height: 84px;
+}
+.photoRow > svg {
+  margin: 20px;
+}
+.photoRow b {
+  display: block;
+  margin-bottom: 6px;
+}
+.photoGrid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  max-height: 300px;
+  overflow: auto;
+  padding: 12px;
+}
+.photoGrid button {
+  aspect-ratio: 1.5;
+  overflow: hidden;
+  border-radius: 7px;
+}
+.photoGrid button[aria-pressed='true'] {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+.serviceEdit {
+  align-items: flex-start;
+  margin: 18px 0;
+}
+.serviceEdit .photoRow { flex-wrap: wrap; }
+.serviceEdit > div {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  display: grid;
+  gap: 7px;
+}
+.saveBar {
+  position: sticky;
+  bottom: 0;
+  background: white;
+  padding-top: 20px;
+  padding-bottom: 15px;
+  border-top: 1px solid var(--border);
+  margin-top: 22px;
+  justify-content: flex-end;
+}
+.saveBar .danger {
+  margin-right: auto;
+}
+.enquiryCard {
+  overflow-wrap: anywhere;
+}
+.enquiryCard h3 {
+  margin: 6px 0 0;
+}
+.enquiryCard p {
+  white-space: pre-line;
+}
+.filtersAdmin {
+  margin: 25px 0;
+  gap: 8px;
+}
+.filtersAdmin button {
+  padding: 8px 14px;
+  font-size: 0.94rem;
+  border-radius: 24px;
+}
+.filtersAdmin button[aria-pressed='true'] {
+  color: white;
+  background: var(--green);
+}
+.noItems {
+  text-align: center;
+  padding: 60px 15px;
+}
+.noItems svg {
+  margin-bottom: 18px;
+  color: var(--green);
+}
+@media (max-width: 960px) {
+  .desk {
+    grid-template-columns: 1fr;
+    gap: 26px;
+    padding-top: 20px;
+  }
+  .desk aside {
+    position: static;
+  }
+  .desk nav {
+    display: flex;
+  }
+  .desk aside h2 {
+    display: none;
+  }
+}
+@media (max-width: 660px) {
+  .gate {
+    grid-template-columns: 1fr;
+    margin-top: 5svh;
+  }
+  .gateCopy {
+    padding: 32px;
+  }
+  .gate img {
+    max-height: 190px;
+  }
+  .deskTop .logo {
+    width: 150px;
+  }
+  .deskTop .row,
+  .actions {
+    gap: 8px;
+  }
+  .desk nav button {
+    padding: 10px 12px;
+    gap: 7px;
+    font-size: 0.9rem;
+  }
+  .desk nav button > svg {
+    display: none;
+  }
+  .panel {
+    padding: 19px 14px;
+  }
+  .list {
+    padding: 0 14px;
+  }
+  .tourRow {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .actions {
+    width: 100%;
+  }
+  .actions .visibility {
+    margin-right: auto;
+  }
+  .order {
+    display: flex;
+    gap: 6px;
+  }
+  .controlRow {
+    gap: 8px;
+  }
+  .controlRow select {
+    width: 119px;
+  }
+  .filtersAdmin button {
+    padding: 6px 10px;
+    font-size: 0.85rem;
+  }
+  .filtersAdmin {
+    gap: 6px;
+  }
+  .photoRow img {
+    width: 84px;
+    height: 76px;
+  }
+  .photoGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .portal .pill {
+    padding: 12px 15px;
+    min-height: 42px;
+  }
+  .saveBar {
+    gap: 7px;
+  }
+  .portal .textBtn {
+    font-size: 0.85rem;
+  }
+  .enquiryCard .split {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
