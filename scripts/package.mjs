@@ -16,6 +16,7 @@ const config = {
   name: 'impresario',
   main: 'index.js',
   compatibility_date: '2026-05-15',
+  compatibility_flags: ['nodejs_compat'],
   assets: { directory: '../client', binding: 'ASSETS', html_handling: 'auto-trailing-slash', not_found_handling: 'none',
     run_worker_first: ['/*', '!/_next/*', '!/images/*', '!/og/*'] },
   d1_databases: [

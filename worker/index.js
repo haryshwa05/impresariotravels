@@ -1,12 +1,14 @@
-import { normalise } from '../app/content.js';
 import { indiaToday } from '../app/site/helpers.js';
+import { adminRoutes, previewContent } from './admin.js';
+import { authRoutes, session } from './auth.js';
 import { enquire } from './enquiries.js';
-import { error, json, readBody } from './http.js';
+import { error, json } from './http.js';
 import { mailReady } from './mail.js';
 import { routeMap } from './map.js';
 import { renderPage, resolve } from './render.jsx';
 import { robots, siteOrigin, sitemap } from './seo.js';
-import { contentProblem, photo, publicContent, validText, video } from './validate.js';
+import { loadContent, recipientFor } from './store.js';
+import { photo, publicContent, video } from './validate.js';
 
 const pageHeaders = {
   'Content-Type': 'text/html; charset=utf-8',
@@ -15,16 +17,6 @@ const pageHeaders = {
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Content-Security-Policy': "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
 };
-const recipientFor = (env, content) => env.ALERT_TO || content.info.email;
-
-async function loadContent(db) {
-  const row = await db.prepare('SELECT content FROM portal WHERE id=1').first();
-  // Fingerprint the text itself: a restored backup can reuse an old revision number.
-  let print = 7;
-  const raw = row?.content || '';
-  for (let i = 0; i < raw.length; i++) print = Math.imul(print, 31) + raw.charCodeAt(i) | 0;
-  return { content: normalise(raw ? JSON.parse(raw) : null), version: raw.length + '.' + print };
-}
 
 // Rendering is the expensive part, so keep recent pages for this version and day in memory.
 const rendered = new Map();
@@ -73,6 +65,20 @@ async function movie(req, key, env) {
     headers: { ...headers, 'Content-Range': `bytes ${start}-${end}/${info.size}`, 'Content-Length': String(end - start + 1) },
   });
 }
+// Shows the owner an unsaved tour exactly as visitors would see it.
+async function preview(env, req, url) {
+  if (!(await session(req, env.DB))) return new Response(null, { status: 302, headers: { Location: '/admin/' } });
+  const today = indiaToday();
+  const draft = await previewContent(env.DB, (await loadContent(env.DB)).content, today);
+  if (!draft) return new Response(null, { status: 302, headers: { Location: '/admin/' } });
+  if (url.pathname.endsWith('.svg'))
+    return new Response(routeMap(draft.tour.stops, url.searchParams.has('small')), { headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' } });
+  const html = renderPage({
+    route: { page: 'tour', id: draft.tour.id, preview: true }, content: draft.content, today, features: {}, origin: siteOrigin(env, url), noindex: true,
+  });
+  return new Response(html, { headers: { ...pageHeaders, 'Cache-Control': 'no-store' } });
+}
+
 async function media(req, path, env) {
   if (video(path)) return movie(req, path.slice(7), env);
   // Uploads have a small copy for cards. Photos uploaded before that existed fall back to the original.
@@ -99,6 +105,7 @@ async function handle(req, env, ctx) {
   if (!path.startsWith('/api/')) {
     if (method !== 'GET' && method !== 'HEAD') return error('Not found', 404);
     if (path.startsWith('/media/')) return media(req, path, env);
+    if (path === '/admin/preview/' || path === '/admin/preview-map.svg') return preview(env, req, url);
     if (isAsset(path) && env.ASSETS) {
       const res = await env.ASSETS.fetch(req);
       if (res.status !== 404) {
@@ -122,69 +129,13 @@ async function handle(req, env, ctx) {
   }
   if (method === 'POST' && path === '/api/enquiries') {
     const { content } = await loadContent(db);
-    return enquire(req, env, ctx, { content, recipient: recipientFor(env, content) });
+    return enquire(req, env, ctx, { content, recipient: await recipientFor(env, content) });
   }
-  if (!path.startsWith('/api/admin')) return error('Not found', 404);
-  const user = req.headers.get('oai-authenticated-user-id');
-  if (!user) return error('Sign in to access the travel desk.', 401);
-  // Activate only while the deployed site has its owner-only audience.
-  // A single primary key ensures two sign-ins can never both claim ownership.
-  if (
-    path === '/api/admin/activate' &&
-    method === 'POST' &&
-    req.headers.get('x-portal-action') === 'activate'
-  ) {
-    await db.prepare('INSERT OR IGNORE INTO portal(id,owner) VALUES(1,?)').bind(user).run();
-  }
-  const portal = await db.prepare('SELECT * FROM portal WHERE id=1').first();
-  if (!portal)
-    return path === '/api/admin' && method === 'GET'
-      ? json({ activate: true })
-      : error('Activate your travel desk first.', 403);
-  if (user !== portal.owner)
-    return error('Only the registered travel desk owner can open this portal.', 403);
-  if (path === '/api/admin/activate' && method === 'POST') return json({ ok: true });
-  if (path === '/api/admin' && method === 'GET') {
-    const rows = await db.prepare('SELECT * FROM enquiries ORDER BY added DESC').all();
-    return json({
-      mail: mailReady(env),
-      recipient: recipientFor(env, normalise(portal.content ? JSON.parse(portal.content) : null)),
-      content: portal.content ? JSON.parse(portal.content) : null,
-      revision: portal.revision,
-      enquiries: rows.results.map((r) => ({ ...r, customer: JSON.parse(r.customer) })),
-    });
-  }
-  if (path === '/api/admin/content' && method === 'PUT') {
-    const data = await readBody(req, 700000);
-    const problem = data ? contentProblem(data.content) : 'The content could not be read.';
-    if (problem) return error(problem);
-    const r = await db
-      .prepare('UPDATE portal SET content=?,revision=revision+1 WHERE id=1 AND revision=? AND owner=?')
-      .bind(JSON.stringify(data.content), data.revision, user)
-      .run();
-    return r.meta.changes
-      ? json({ revision: data.revision + 1 })
-      : error('Another window saved changes. Reload the portal before editing again.', 409);
-  }
-  if (path === '/api/admin/photos' && method === 'POST') {
-    if (req.headers.get('content-type') !== 'image/webp' || +req.headers.get('content-length') > 3000000)
-      return error('Choose a smaller photo.');
-    const bytes = await req.arrayBuffer();
-    const h = String.fromCharCode(...new Uint8Array(bytes, 0, Math.min(16, bytes.byteLength)));
-    if (bytes.byteLength > 3000000 || !h.startsWith('RIFF') || !h.slice(8).startsWith('WEBPVP8'))
-      return error('Please upload a valid photo.');
-    const key = crypto.randomUUID() + '.webp';
-    await env.BUCKET.put(key, bytes, { httpMetadata: { contentType: 'image/webp' } });
-    return json({ path: '/media/' + key }, 201);
-  }
-  if (path === '/api/admin/enquiry' && method === 'PATCH') {
-    const v = await readBody(req, 1024);
-    if (!v || !['New', 'Contacted', 'Quoted', 'Closed', 'Spam'].includes(v.status) || !validText(v.id, 60))
-      return error('Invalid enquiry status.');
-    const r = await db.prepare('UPDATE enquiries SET status=? WHERE id=?').bind(v.status, v.id).run();
-    return r.meta.changes ? json({ ok: true }) : error('Enquiry not found', 404);
-  }
-  return error('Not found', 404);
+  if (!/^\/api\/admin(?:\/|$)/.test(path)) return error('Not found', 404);
+  const open = await authRoutes(req, env, path);
+  if (open) return open;
+  if (!(await session(req, db))) return error('Sign in to open the travel desk.', 401);
+  return adminRoutes(req, env, url);
 }
 export default {
   async fetch(request, env, ctx) {

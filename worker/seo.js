@@ -111,7 +111,7 @@ export function headTags(meta, origin) {
   return [
     `<title>${esc(meta.title)}</title>`,
     `<meta name="description" content="${esc(meta.description)}">`,
-    meta.noindex ? '<meta name="robots" content="noindex, nofollow">' : `<link rel="canonical" href="${esc(url)}">`,
+    meta.noindex || !url ? '<meta name="robots" content="noindex, nofollow">' : `<link rel="canonical" href="${esc(url)}">`,
     ...Object.entries({
       'og:site_name': brand, 'og:type': 'website', 'og:locale': 'en_IN', 'og:title': meta.title,
       'og:description': meta.description, ...(url && { 'og:url': url }), 'og:image': image,

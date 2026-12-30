@@ -72,3 +72,13 @@ export async function withFetch(handler, run) {
     globalThis.fetch = real;
   }
 }
+
+export const setupCode = 'test-setup-code-1234567890', password = 'quiet river lantern';
+export const cookieOf = (res) => res.headers.get('set-cookie')?.split(';')[0];
+// Runs first-time setup and returns the owner's session cookie.
+export async function signIn(env) {
+  env.SETUP_CODE ??= setupCode;
+  const res = await post(env, '/api/admin/setup', { code: setupCode, password });
+  if (res.status !== 200) throw Error('Setup failed: ' + (await res.text()));
+  return cookieOf(res);
+}

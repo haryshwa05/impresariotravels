@@ -45,10 +45,10 @@ function Gallery({ t }) {
   );
 }
 
-function RouteMap({ t }) {
+function RouteMap({ t, preview }) {
   if (!t.stops?.length) return null;
   const names = t.stops.map((s) => s.name);
-  const src = '/maps/' + t.id + '.svg?v=' + mapVersion(t);
+  const src = (preview ? '/admin/preview-map.svg?v=' : '/maps/' + t.id + '.svg?v=') + mapVersion(t);
   const pin = (s) => s.lat + ',' + s.lng;
   const link = t.stops.length > 1
     ? 'https://www.google.com/maps/dir/' + t.stops.map(pin).join('/')
@@ -93,7 +93,7 @@ export function PriceBlock({ t, today }) {
   );
 }
 
-export function TourPage({ t, tours, info, faqs, today, plan, saved, toggle, cards }) {
+export function TourPage({ t, tours, info, faqs, today, plan, saved, toggle, cards, preview }) {
   const [copied, copy] = useState(false);
   const departures = (t.departures || []).filter((d) => d.date >= today).sort((a, b) => a.date.localeCompare(b.date));
   const more = similar(t, tours);
@@ -155,7 +155,7 @@ export function TourPage({ t, tours, info, faqs, today, plan, saved, toggle, car
               </small>
             </section>
           )}
-          <RouteMap t={t} />
+          <RouteMap t={t} preview={preview} />
           <section>
             <h2>What’s included</h2>
             {t.inclusions?.length > 0 || t.exclusions?.length > 0 ? (

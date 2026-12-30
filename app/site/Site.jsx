@@ -106,6 +106,7 @@ export default function Site({ boot: given }) {
   const pages = content.pages;
   return (
     <>
+      {route.preview && <div className="topBanner">Preview only. Visitors can’t see this until you save it.</div>}
       {content.banner && (
         <div className="topBanner">
           {content.banner.link ? <a href={content.banner.link}>{content.banner.text}</a> : content.banner.text}
@@ -143,7 +144,7 @@ export default function Site({ boot: given }) {
         )}
         {tour && (
           <TourPage t={tour} tours={tours} info={info} faqs={content.faqs} today={today} plan={plan}
-            saved={saved.includes(tour.id)} toggle={toggle} cards={cards} />
+            saved={saved.includes(tour.id)} toggle={toggle} cards={cards} preview={route.preview} />
         )}
         {landing && <LandingPage p={landing} tours={tours} pages={content.pages} info={info} plan={plan} cards={cards} />}
         {page === 'section' && <SectionPage section={route.section} pages={content.pages} />}
