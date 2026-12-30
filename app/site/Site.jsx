@@ -5,6 +5,8 @@ import { Card, Faqs, Footer, Header, Photo, Prose, Sheet, WhatsAppButton } from 
 import { About, Catalogue, Hero, Services } from './Home.jsx';
 import { TourPage } from './TourPage.jsx';
 import { Enquiry } from './Enquiry.jsx';
+import { Planner } from './Planner.jsx';
+import { Ended, QuotePage, TripPage } from './Private.jsx';
 import { Privacy } from './Privacy.jsx';
 import {
   Accreditations, Ideas, LandingPage, Offers, RatingLine, Reviews, SectionPage, Team, TripPhotos,
@@ -58,7 +60,7 @@ function Banner({ photo, kicker, title, text }) {
 }
 
 export default function Site({ boot: given }) {
-  const { route, content, today, features } = given || readBoot();
+  const { route, content, today, features, extra } = given || readBoot();
   const { page } = route;
   const [saved, save] = useState([]),
     [modal, setModal] = useState(null);
@@ -152,6 +154,10 @@ export default function Site({ boot: given }) {
           <article className="wrap textPage" id="results"><h1>{policy.title}</h1><Prose text={policy.body} /></article>
         )}
         {page === 'privacy' && <Privacy info={info} features={features} />}
+        {page === 'planner' && <Planner tours={tours} info={info} plan={plan} cards={cards} />}
+        {route.ended && <Ended info={info} />}
+        {page === 'quote' && extra && <QuotePage first={extra} info={info} />}
+        {page === 'trip' && extra && <TripPage first={extra} info={info} today={today} />}
         {page === 'missing' && (
           <div className="blank wrap missing" id="results">
             <h1>We can’t find that page</h1>
@@ -161,7 +167,7 @@ export default function Site({ boot: given }) {
         )}
       </main>
       <Footer info={info} plan={() => plan()} pages={pages} policies={content.policies} year={today.slice(0, 4)} />
-      {!tour && <WhatsAppButton info={info} className="waFloat"><span className="srOnly">Chat on WhatsApp</span></WhatsAppButton>}
+      {!tour && !extra && <WhatsAppButton info={info} className="waFloat"><span className="srOnly">Chat on WhatsApp</span></WhatsAppButton>}
       {modal && (
         <Sheet key={modal.type} wide={modal.type === 'saved'} onClose={close}
           label={modal.type === 'saved' ? 'Saved trips' : 'Plan your trip'}>

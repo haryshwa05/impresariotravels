@@ -982,3 +982,209 @@ a.offer:hover h3 {
     font-size: 0.95rem;
   }
 }
+
+/* Planner, quotes and trip pages */
+.planner {
+  padding-block: 54px 90px;
+}
+.plannerIntro h1,
+.privateHead h1 {
+  font-size: clamp(2.6rem, 5.4vw, 4.6rem);
+  overflow-wrap: anywhere;
+}
+.plannerForm {
+  max-width: 760px;
+  margin-top: 34px;
+  padding: clamp(20px, 3vw, 34px);
+  border-radius: 24px;
+  background: var(--soft);
+}
+.draft {
+  max-width: 820px;
+  margin-top: 64px;
+}
+.draft h2 {
+  font-size: clamp(2.1rem, 4vw, 3.2rem);
+  outline: none;
+}
+.draft .days,
+.planner .similar {
+  margin-top: 34px;
+}
+.planner .similar h2 {
+  font-size: 2.2rem;
+  margin: 60px 0 24px;
+}
+.draftFlag {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 26px;
+  padding: 13px 18px;
+  border-radius: 14px;
+  background: #fff3da;
+  color: #5e3d05;
+  font-weight: 600;
+}
+.draftFlag svg {
+  flex-shrink: 0;
+}
+.draftCheck {
+  margin: 10px 0 30px;
+  padding: 22px 26px;
+  border-radius: 18px;
+  background: var(--soft);
+}
+.draftCheck ul {
+  margin: 10px 0 0;
+  padding-left: 20px;
+}
+.days h3 {
+  margin-top: 3px;
+  font-size: 1.15rem;
+}
+.days .now:before {
+  background: var(--green);
+}
+.privateHead {
+  padding-top: 40px;
+}
+.privateHead picture {
+  display: block;
+  height: clamp(190px, 30vw, 380px);
+  margin-bottom: 34px;
+  border-radius: 24px;
+  overflow: hidden;
+}
+.privateFacts {
+  margin-top: 14px;
+  font-weight: 600;
+}
+.private .tourMain > section:first-child {
+  margin-top: 0;
+}
+.private .bookCard {
+  display: grid;
+}
+.private .bookCard h2 {
+  font-size: 1.5rem;
+}
+.priceTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+.priceTable th,
+.priceTable td {
+  padding: 13px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-weight: 500;
+}
+.priceTable td {
+  text-align: right;
+  white-space: nowrap;
+  padding-left: 18px;
+}
+.priceTable tfoot th,
+.priceTable tfoot td {
+  font-weight: 700;
+  font-size: 1.2rem;
+  border: 0;
+}
+.bookCard form {
+  display: grid;
+  gap: 12px;
+}
+.bookCard form label {
+  display: grid;
+  gap: 5px;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.bookCard form .agree {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-weight: 500;
+}
+.agree input {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  flex-shrink: 0;
+  accent-color: var(--green);
+}
+.approved {
+  display: flex;
+  gap: 12px;
+  padding: 15px;
+  border-radius: 14px;
+  background: #e8f5ef;
+}
+.approved svg {
+  color: var(--green);
+  flex-shrink: 0;
+}
+.testPay {
+  display: grid;
+  gap: 10px;
+  padding: 15px;
+  border: 2px dashed #d59a35;
+  border-radius: 14px;
+}
+.docs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.docs a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px;
+  border-radius: 13px;
+  background: var(--soft);
+}
+.docs a span {
+  flex: 1;
+  min-width: 0;
+}
+.docs b {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.docs svg {
+  color: var(--green);
+  flex-shrink: 0;
+}
+.updated {
+  display: block;
+  margin-top: 40px;
+}
+.successActions.centred {
+  justify-content: center;
+  margin-top: 24px;
+}
+@media print {
+  header,
+  footer,
+  .skip,
+  .topBanner,
+  .waFloat,
+  .bookCard .pill,
+  .bookCard .inline,
+  .bookCard form,
+  .testPay {
+    display: none !important;
+  }
+  .tourBody {
+    display: block;
+  }
+  .bookCard {
+    position: static;
+    box-shadow: none;
+    margin-top: 24px;
+  }
+}

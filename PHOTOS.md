@@ -49,3 +49,8 @@ The original photos below were sourced from [Unsplash](https://unsplash.com/lice
 - [guides](https://unsplash.com/photos/people-walking-down-a-narrow-street-between-old-buildings-XDUO5AR6GEU) by Chermiti Mohamed
 - [visa](https://unsplash.com/photos/travel-planning-with-map-and-passport-AX6s7zREtZE) by Global Residence Index
 - [planning](https://unsplash.com/photos/friends-look-at-a-map-likely-planning-their-trip-3Yw1ChlMTtI) by Vitaly Gariev
+
+## Share images and maps
+
+- `public/og/` holds JPEG copies of the photos above for link previews.
+- Route maps use public-domain land outlines from [Natural Earth](https://www.naturalearthdata.com/).

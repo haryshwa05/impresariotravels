@@ -1,16 +1,17 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Globe, House, Images, Inbox, LayoutDashboard, LogOut, Map, Newspaper, Settings2 } from 'lucide-react';
+import { Check, FileText, Globe, House, Images, Inbox, LayoutDashboard, LogOut, Map, Newspaper, Settings2, TicketsPlane } from 'lucide-react';
 import { api } from './parts/api.js';
 import { Gate } from './parts/Gate.jsx';
 import { Dashboard, Enquiries, isDue } from './parts/Enquiries.jsx';
+import { Desk } from './parts/Desk.jsx';
 import { TourForm, TourList } from './parts/Tours.jsx';
 import { Homepage, Pages, PhotoLibrary, Settings } from './parts/Website.jsx';
 import { Library, Problem } from './parts/ui.jsx';
 import { indiaToday } from '../site/helpers.js';
 import './portal.css';
 
-const sections = { Today: LayoutDashboard, Enquiries: Inbox, Tours: Map, Homepage: House, Guides: Newspaper, Photos: Images, Settings: Settings2 };
+const sections = { Today: LayoutDashboard, Enquiries: Inbox, Quotes: FileText, Trips: TicketsPlane, Tours: Map, Homepage: House, Guides: Newspaper, Photos: Images, Settings: Settings2 };
 
 export default function Portal() {
   const [state, setState] = useState('loading'), [code, setCode] = useState(false);
@@ -131,11 +132,32 @@ export default function Portal() {
       fail(e.message);
     }
   }
+  function quoteFor(r) {
+    const c = r.customer, tour = content.tours.find((t) => t.id === c.tour);
+    go('Quotes');
+    setEdit({
+      kind: 'quote', enquiry: r.id,
+      data: {
+        customer: c.name, title: c.destination, start: c.start, travellers: Number(c.people) || undefined,
+        ...(tour && { title: tour.name, intro: tour.intro, photo: tour.photo, days: tour.plan, inclusions: tour.inclusions, exclusions: tour.exclusions }),
+      },
+    });
+  }
+  const desk = {
+    content, requests, edit, begin, touch, notify,
+    clean(kind) {
+      dirty.current = false;
+      setEdit(null);
+      setSection(kind === 'quote' ? 'Quotes' : 'Trips');
+    },
+  };
   const attention = requests.filter((r) => r.status === 'New' || isDue(r, indiaToday())).length;
   const form = { content, save, pending: busy, message: error, touch };
   const view = state === 'ready' && {
     Today: () => <Dashboard requests={requests} content={content} go={go} mail={mail} />,
-    Enquiries: () => <Enquiries key={filter} start={filter} requests={requests} setRequests={setRequests} reload={load} busy={busy} mail={mail} />,
+    Enquiries: () => <Enquiries key={filter} start={filter} requests={requests} setRequests={setRequests} reload={load} busy={busy} mail={mail} quote={quoteFor} />,
+    Quotes: () => <Desk key="quote" kind="quote" {...desk} />,
+    Trips: () => <Desk key="trip" kind="trip" {...desk} />,
     Tours: () => edit ? (
       <TourForm {...form} key={edit.id || 'new'} item={edit} cancel={() => begin(null)}
         save={(t, fresh) => save({ ...content, tours: fresh ? [t, ...content.tours] : content.tours.map((x) => (x.id === t.id ? t : x)) }, t.name + (t.visible ? ' saved' : ' saved and hidden'))}
@@ -147,7 +169,7 @@ export default function Portal() {
     Settings: () => <Settings {...form} key={rev} mail={mail} setMail={setMail} notify={notify} restore={restore} rev={rev} />,
   }[section];
   // Forms show save errors beside their own button; other sections show them at the top.
-  const inForm = edit || section === 'Homepage' || section === 'Settings';
+  const inForm = edit || section === 'Quotes' || section === 'Trips' || section === 'Homepage' || section === 'Settings';
   return (
     <main className="portal">
       <div className="deskTop">

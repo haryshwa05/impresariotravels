@@ -1,4 +1,5 @@
 import { changePassword } from './auth.js';
+import { deskRoutes } from './desk.js';
 import { error, json, readBody } from './http.js';
 import { mailReady, sendMail } from './mail.js';
 import { loadContent, recipientFor, saveSetting, setting } from './store.js';
@@ -117,6 +118,9 @@ export async function adminRoutes(req, env, url) {
     if (!photo(b?.path) || !b.path.startsWith('/media/')) return error('Photo not found.', 404);
     const { content } = await loadContent(db);
     if (JSON.stringify(content).includes(b.path)) return error('This photo is used on the website. Replace it there first.', 409);
+    const like = '%' + b.path + '%';
+    if (await db.prepare('SELECT id FROM quotes WHERE data LIKE ? UNION SELECT id FROM trips WHERE data LIKE ?').bind(like, like).first())
+      return error('This photo is used in a quote or customer trip. Replace it there first.', 409);
     const key = b.path.slice(7);
     await env.BUCKET.delete([key, key.replace('.webp', '-sm.webp')]);
     await db.prepare('DELETE FROM photos WHERE key=?').bind(key).run();
@@ -168,7 +172,7 @@ export async function adminRoutes(req, env, url) {
     await saveSetting(db, 'preview', JSON.stringify({ ...b.tour, visible: true }));
     return json({ ok: true });
   }
-  return error('Not found', 404);
+  return (await deskRoutes(req, env, url, path)) || error('Not found', 404);
 }
 export async function previewContent(db, content, today) {
   const tour = JSON.parse((await setting(db, 'preview')) || 'null');

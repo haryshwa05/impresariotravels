@@ -1,10 +1,12 @@
 import { indiaToday } from '../app/site/helpers.js';
 import { adminRoutes, previewContent } from './admin.js';
 import { authRoutes, session } from './auth.js';
+import { customerRoutes, privateHeaders, privatePage, tokenPattern, tripDocument } from './desk.js';
 import { enquire } from './enquiries.js';
 import { error, json } from './http.js';
 import { mailReady } from './mail.js';
 import { routeMap } from './map.js';
+import { draftPlan, plannerReady } from './planner.js';
 import { renderPage, resolve } from './render.jsx';
 import { robots, siteOrigin, sitemap } from './seo.js';
 import { loadContent, recipientFor } from './store.js';
@@ -18,6 +20,8 @@ const pageHeaders = {
   'Content-Security-Policy': "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
 };
 
+const featuresOf = (env) => ({ email: mailReady(env), planner: plannerReady(env) });
+
 // Rendering is the expensive part, so keep recent pages for this version and day in memory.
 const rendered = new Map();
 async function publicPage(req, env, url) {
@@ -25,7 +29,7 @@ async function publicPage(req, env, url) {
   const today = indiaToday(),
     origin = siteOrigin(env, url),
     content = publicContent(loaded.content, today);
-  const features = { email: mailReady(env) };
+  const features = featuresOf(env);
   const text = (body, type) => new Response(body, { headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' } });
   if (url.pathname === '/robots.txt') return text(robots(origin), 'text/plain; charset=utf-8');
   if (url.pathname === '/sitemap.xml') return text(sitemap(content, origin, features), 'application/xml; charset=utf-8');
@@ -79,6 +83,18 @@ async function preview(env, req, url) {
   return new Response(html, { headers: { ...pageHeaders, 'Cache-Control': 'no-store' } });
 }
 
+// A customer's quote or trip. Never kept in the page cache above, and never cacheable elsewhere.
+async function customerPage(env, url, [, kind, token, slash]) {
+  if (!slash) return new Response(null, { status: 301, headers: { Location: url.pathname + '/', ...privateHeaders } });
+  const { state, view } = await privatePage(env, kind, token);
+  const today = indiaToday(), { content } = await loadContent(env.DB);
+  const html = renderPage({
+    route: state === 'missing' ? { page: 'missing' } : { page: kind, title: kind === 'quote' ? 'Your quote' : 'Your trip', ended: state === 'ended' },
+    content: publicContent(content, today), today, features: featuresOf(env), origin: siteOrigin(env, url), private: view, noindex: true,
+  });
+  return new Response(html, { status: { ok: 200, ended: 410, missing: 404 }[state], headers: { ...pageHeaders, ...privateHeaders } });
+}
+
 async function media(req, path, env) {
   if (video(path)) return movie(req, path.slice(7), env);
   // Uploads have a small copy for cards. Photos uploaded before that existed fall back to the original.
@@ -106,6 +122,10 @@ async function handle(req, env, ctx) {
     if (method !== 'GET' && method !== 'HEAD') return error('Not found', 404);
     if (path.startsWith('/media/')) return media(req, path, env);
     if (path === '/admin/preview/' || path === '/admin/preview-map.svg') return preview(env, req, url);
+    const link = path.match(new RegExp('^/(quote|trip)/(' + tokenPattern + ')(/)?$'));
+    if (link) return customerPage(env, url, link);
+    const doc = path.match(new RegExp('^/trip/(' + tokenPattern + ')/doc/([0-9a-f-]{36})$'));
+    if (doc) return tripDocument(env, doc[1], doc[2]);
     if (isAsset(path) && env.ASSETS) {
       const res = await env.ASSETS.fetch(req);
       if (res.status !== 404) {
@@ -131,6 +151,9 @@ async function handle(req, env, ctx) {
     const { content } = await loadContent(db);
     return enquire(req, env, ctx, { content, recipient: await recipientFor(env, content) });
   }
+  if (method === 'POST' && path === '/api/plan') return draftPlan(req, env, publicContent((await loadContent(db)).content, indiaToday()));
+  const customer = await customerRoutes(req, env, ctx, path, async () => recipientFor(env, (await loadContent(db)).content));
+  if (customer) return customer;
   if (!/^\/api\/admin(?:\/|$)/.test(path)) return error('Not found', 404);
   const open = await authRoutes(req, env, path);
   if (open) return open;

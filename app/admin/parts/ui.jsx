@@ -36,8 +36,10 @@ export function Tick({ label, value, set }) {
 export const Problem = ({ text }) => (text ? <div className="error" role="alert">{text}</div> : null);
 
 export function Group({ title, hint, open, children }) {
+  // Only the starting state: a section must not close by itself while someone is typing in it.
+  const [start] = useState(open);
   return (
-    <details className="group" open={open}>
+    <details className="group" open={start}>
       <summary><span><b>{title}</b>{hint && <small>{hint}</small>}</span><ChevronDown size={19} aria-hidden="true" /></summary>
       <div className="groupBody">{children}</div>
     </details>

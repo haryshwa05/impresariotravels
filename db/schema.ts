@@ -58,3 +58,49 @@ export const photos = sqliteTable('photos', {
   name: text('name').notNull(),
   added: integer('added').notNull()
 });
+
+// Link tokens are stored readable so the owner can copy a link again. They are 256-bit random values.
+export const quotes = sqliteTable('quotes', {
+  id: text('id').primaryKey(),
+  token: text('token').notNull().unique(),
+  enquiry: text('enquiry').notNull().default(''),
+  created: integer('created').notNull(),
+  updated: integer('updated').notNull(),
+  version: integer('version').notNull().default(1),
+  data: text('data').notNull(),
+  expires: text('expires').notNull(), // last valid day in India, YYYY-MM-DD
+  revoked: integer('revoked').notNull().default(0),
+  approved: integer('approved'), // time of approval; the quote cannot change afterwards
+  approver: text('approver').notNull().default('')
+});
+
+export const trips = sqliteTable('trips', {
+  id: text('id').primaryKey(),
+  token: text('token').notNull().unique(),
+  created: integer('created').notNull(),
+  updated: integer('updated').notNull(),
+  data: text('data').notNull(),
+  expires: text('expires').notNull(),
+  revoked: integer('revoked').notNull().default(0)
+});
+
+// Files live in R2 under private/, which no public route can reach.
+export const documents = sqliteTable('documents', {
+  id: text('id').primaryKey(),
+  trip: text('trip').notNull(),
+  name: text('name').notNull(),
+  type: text('type').notNull(),
+  size: integer('size').notNull(),
+  added: integer('added').notNull()
+});
+
+export const payments = sqliteTable('payments', {
+  id: text('id').primaryKey(),
+  quote: text('quote').notNull().unique(),
+  provider: text('provider').notNull(),
+  amount: integer('amount').notNull(), // rupees
+  status: text('status').notNull(), // pending | paid
+  live: integer('live').notNull().default(0),
+  created: integer('created').notNull(),
+  updated: integer('updated').notNull()
+});

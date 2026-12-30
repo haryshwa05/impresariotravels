@@ -23,12 +23,12 @@ export const webLink = (s) => {
 };
 const siteLink = (s) => webLink(s) || (typeof s === 'string' && /^\/(?![/\\])[\w\-/?=#&.]{0,200}$/.test(s));
 const amount = (n) => Number.isSafeInteger(n) && n > 0 && n <= 100000000;
-const opt = (v, check) => v === undefined || v === null || v === '' || check(v);
+export const opt = (v, check) => v === undefined || v === null || v === '' || check(v);
 // Every collection is optional, because content saved before it existed must stay valid.
-const list = (v, max, check) => v === undefined || (Array.isArray(v) && v.length <= max && v.every((x) => x && check(x)));
+export const list = (v, max, check) => v === undefined || (Array.isArray(v) && v.length <= max && v.every((x) => x && check(x)));
 const uniqueBy = (v, key) => !v || new Set(v.map(key)).size === v.length;
 const faqs = (v, max) => list(v, max, (f) => validText(f.q, 200) && validText(f.a, 1500));
-const lines = (v, max, n = 200) => list(v, max, (s) => validText(s, n));
+export const lines = (v, max, n = 200) => list(v, max, (s) => validText(s, n));
 const dated = (x) => validDate(x.from) && validDate(x.until) && (!x.from || !x.until || x.from <= x.until);
 const seo = (x) => optText(x.seoTitle, 90) && optText(x.seoDescription, 220) && opt(x.shareImage, photo);
 

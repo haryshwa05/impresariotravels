@@ -771,3 +771,24 @@
 .workspace > h1 {
   margin-bottom: 22px;
 }
+.quoteTotals {
+  margin-top: 20px !important;
+}
+.deskDocs {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin: 16px 0;
+}
+.deskDocs .plain {
+  width: 100%;
+}
+.docName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.enquiryCard .split + .row {
+  margin-top: 16px;
+}
