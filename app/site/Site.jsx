@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Heart, MountainSnow } from 'lucide-react';
 import { normalise } from '../content.js';
-import { Card, Footer, Header, Photo, Sheet, WhatsAppButton } from './ui.jsx';
+import { Card, Faqs, Footer, Header, Photo, Prose, Sheet, WhatsAppButton } from './ui.jsx';
 import { About, Catalogue, Hero, Services } from './Home.jsx';
 import { TourPage } from './TourPage.jsx';
 import { Enquiry } from './Enquiry.jsx';
 import { Privacy } from './Privacy.jsx';
+import {
+  Accreditations, Ideas, LandingPage, Offers, RatingLine, Reviews, SectionPage, Team, TripPhotos,
+} from './Trust.jsx';
 import { indiaToday } from './helpers.js';
 
 const fileKey = 'impresario.saved.v1';
@@ -24,7 +27,7 @@ const fallbackBoot = () => ({ route: { page: 'home' }, content: normalise(null),
 
 function Outdoors({ info }) {
   return (
-    <section className="outdoors">
+    <section className="outdoors rise">
       <Photo name={info.adventurePhoto} className="scene" large />
       <div className="shade" />
       <div className="wrap">
@@ -84,10 +87,30 @@ export default function Site({ boot: given }) {
   const catalogue = (
     <Catalogue key="tours" page={page} tours={tours} cards={cards} plan={plan} region={route.region} />
   );
+  const sections = {
+    tours: <div key="tours">{catalogue}<RatingLine google={content.google} /></div>,
+    offers: <Offers key="offers" offers={content.offers} today={today} />,
+    ideas: <Ideas key="ideas" pages={content.pages} />,
+    adventure: <Outdoors key="adventure" info={info} />,
+    reviews: <Reviews key="reviews" google={content.google} reviews={content.reviews} />,
+    services: <Services key="services" services={content.services} plan={plan} />,
+    tripPhotos: <TripPhotos key="tripPhotos" photos={content.tripPhotos} />,
+    about: <About key="about" info={info} />,
+    team: <Team key="team" team={content.team} />,
+    accreditations: <Accreditations key="accreditations" list={content.accreditations} />,
+    faqs: content.faqs.length > 0 && <div key="faqs" className="block wrap narrow"><Faqs list={content.faqs} /></div>,
+  };
+  const landing = page === 'page' && content.pages.find((p) => p.id === route.id);
+  const policy = page === 'policy' && content.policies.find((p) => p.id === route.id);
   const tour = page === 'tour' && content.tours.find((t) => t.id === route.id);
-  const pages = content.pages || [];
+  const pages = content.pages;
   return (
     <>
+      {content.banner && (
+        <div className="topBanner">
+          {content.banner.link ? <a href={content.banner.link}>{content.banner.text}</a> : content.banner.text}
+        </div>
+      )}
       <a className="skip" href="#results">Skip to content</a>
       <Header page={page} count={favourites.length} showSaved={() => setModal({ type: 'saved' })}
         plan={() => plan(tour || undefined)} pages={pages} features={features} />
@@ -95,10 +118,7 @@ export default function Site({ boot: given }) {
         {page === 'home' && (
           <>
             <Hero tours={tours} info={info} plan={plan} />
-            {catalogue}
-            <Outdoors info={info} />
-            <Services services={content.services} plan={plan} />
-            <About info={info} />
+            {content.sections.filter((s) => s.show || s.id === 'tours').map((s) => sections[s.id])}
           </>
         )}
         {page === 'destinations' && (
@@ -122,8 +142,13 @@ export default function Site({ boot: given }) {
           </>
         )}
         {tour && (
-          <TourPage t={tour} tours={tours} info={info} faqs={content.faqs || []} today={today} plan={plan}
+          <TourPage t={tour} tours={tours} info={info} faqs={content.faqs} today={today} plan={plan}
             saved={saved.includes(tour.id)} toggle={toggle} cards={cards} />
+        )}
+        {landing && <LandingPage p={landing} tours={tours} pages={content.pages} info={info} plan={plan} cards={cards} />}
+        {page === 'section' && <SectionPage section={route.section} pages={content.pages} />}
+        {policy && (
+          <article className="wrap textPage" id="results"><h1>{policy.title}</h1><Prose text={policy.body} /></article>
         )}
         {page === 'privacy' && <Privacy info={info} features={features} />}
         {page === 'missing' && (
@@ -134,7 +159,7 @@ export default function Site({ boot: given }) {
           </div>
         )}
       </main>
-      <Footer info={info} plan={() => plan()} pages={pages} policies={content.policies || []} year={today.slice(0, 4)} />
+      <Footer info={info} plan={() => plan()} pages={pages} policies={content.policies} year={today.slice(0, 4)} />
       {!tour && <WhatsAppButton info={info} className="waFloat"><span className="srOnly">Chat on WhatsApp</span></WhatsAppButton>}
       {modal && (
         <Sheet key={modal.type} wide={modal.type === 'saved'} onClose={close}

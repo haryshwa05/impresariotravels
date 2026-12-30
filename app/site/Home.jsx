@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import {
   Backpack, BadgeCheck, BedDouble, BookOpenCheck, Building2, CalendarDays, CarFront, Check, ChevronDown,
   ChevronLeft, ChevronRight, Compass, Fish, Footprints, Globe2, Landmark, Layers, Map, MapPin, MountainSnow,
-  Phone, Plane, Sailboat, Search, Send, SlidersHorizontal, Umbrella, Waves,
+  Pause, Phone, Plane, Play, Sailboat, Search, Send, SlidersHorizontal, Umbrella, Waves,
 } from 'lucide-react';
 import { regions, servicePhoto } from '../content.js';
 import { Photo, WhatsAppButton } from './ui.jsx';
@@ -28,6 +28,31 @@ function Trail() {
         fill="currentColor"
       />
     </svg>
+  );
+}
+
+// The photo always loads first and stays underneath. Video is an extra for visitors who have not
+// asked for less motion or less data, and it can be paused.
+function SceneVideo({ src }) {
+  const [on, turn] = useState(false),
+    [paused, pause] = useState(false);
+  const player = useRef(null);
+  useEffect(() => {
+    turn(!matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData);
+  }, []);
+  if (!on) return null;
+  return (
+    <>
+      <video ref={player} className="scene sceneVideo" src={src} muted autoPlay loop playsInline aria-hidden="true" tabIndex={-1} />
+      <button type="button" className="round videoToggle" aria-label={paused ? 'Play background video' : 'Pause background video'}
+        onClick={() => {
+          if (paused) player.current.play();
+          else player.current.pause();
+          pause(!paused);
+        }}>
+        {paused ? <Play size={18} /> : <Pause size={18} />}
+      </button>
+    </>
   );
 }
 
@@ -70,6 +95,7 @@ export function Hero({ tours, info, plan }) {
         large
         eager
       />
+      {t.video && <SceneVideo key={t.video} src={t.video} />}
       <div className="shade" />
       <div className="heroInside wrap" aria-live="polite">
         <div className="heroCopy" key={t.id}>
@@ -296,7 +322,7 @@ export function Services({ services, plan }) {
   };
   if (!services.length) return null;
   return (
-        <section id="services" className="services wrap" aria-labelledby="services-heading">
+        <section id="services" className="services wrap rise" aria-labelledby="services-heading">
           <div className="serviceIntro">
             <div>
               <div className="kicker">Our services</div>
@@ -326,7 +352,7 @@ export function Services({ services, plan }) {
 export function About({ info }) {
   return (
       <section className="story" id="about">
-        <div className="wrap about">
+        <div className="wrap about rise">
           <Photo name={info.aboutPhoto} large alt="A destination from our holiday collection" />
           <div>
             <div className="kicker">About Impresario</div>

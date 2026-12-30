@@ -6,7 +6,7 @@ import { mailReady } from './mail.js';
 import { routeMap } from './map.js';
 import { renderPage, resolve } from './render.jsx';
 import { robots, siteOrigin, sitemap } from './seo.js';
-import { contentProblem, photo, publicContent, validText } from './validate.js';
+import { contentProblem, photo, publicContent, validText, video } from './validate.js';
 
 const pageHeaders = {
   'Content-Type': 'text/html; charset=utf-8',
@@ -54,7 +54,27 @@ async function publicPage(req, env, url) {
   return new Response(html, { status, headers: pageHeaders });
 }
 
-async function media(path, env) {
+// Safari will not play a video unless the server answers byte-range requests.
+async function movie(req, key, env) {
+  const info = await env.BUCKET.head(key);
+  if (!info) return error('Not found', 404);
+  const headers = { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public,max-age=31536000,immutable' };
+  const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') || '');
+  if (!m || (!m[1] && !m[2])) {
+    const whole = await env.BUCKET.get(key);
+    return new Response(whole.body, { headers: { ...headers, 'Content-Length': String(info.size) } });
+  }
+  const start = m[1] ? +m[1] : Math.max(0, info.size - +m[2]);
+  const end = m[1] && m[2] ? Math.min(+m[2], info.size - 1) : info.size - 1;
+  if (start > end) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + info.size } });
+  const part = await env.BUCKET.get(key, { range: { offset: start, length: end - start + 1 } });
+  return new Response(part.body, {
+    status: 206,
+    headers: { ...headers, 'Content-Range': `bytes ${start}-${end}/${info.size}`, 'Content-Length': String(end - start + 1) },
+  });
+}
+async function media(req, path, env) {
+  if (video(path)) return movie(req, path.slice(7), env);
   // Uploads have a small copy for cards. Photos uploaded before that existed fall back to the original.
   const full = path.replace(/-sm\.webp$/, '.webp');
   if (!photo(full)) return error('Not found', 404);
@@ -78,7 +98,7 @@ async function handle(req, env, ctx) {
     db = env.DB;
   if (!path.startsWith('/api/')) {
     if (method !== 'GET' && method !== 'HEAD') return error('Not found', 404);
-    if (path.startsWith('/media/')) return media(path, env);
+    if (path.startsWith('/media/')) return media(req, path, env);
     if (isAsset(path) && env.ASSETS) {
       const res = await env.ASSETS.fetch(req);
       if (res.status !== 404) {

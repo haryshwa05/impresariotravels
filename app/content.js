@@ -440,8 +440,43 @@ export function normalise(saved) {
     pages: c.pages ?? defaults.pages,
     faqs: c.faqs ?? defaults.faqs,
     policies: c.policies ?? [],
+    google: c.google ?? googleListing,
+    reviews: c.reviews ?? [],
+    team: c.team ?? [],
+    accreditations: c.accreditations ?? [],
+    tripPhotos: c.tripPhotos ?? [],
+    offers: c.offers ?? [],
+    banner: c.banner ?? null,
+    categories: c.categories ?? kinds,
+    sections: [
+      ...(c.sections ?? []).filter((s) => homeSections[s.id]),
+      ...Object.keys(homeSections)
+        .filter((id) => !c.sections?.some((s) => s.id === id))
+        .map((id) => ({ id, show: true })),
+    ],
   };
 }
+// Homepage sections in their usual order. Those marked "appears once added" stay hidden while empty.
+export const homeSections = {
+  tours: 'Tours and search',
+  offers: 'Seasonal offers (appears once added)',
+  ideas: 'Trip ideas',
+  adventure: 'Adventure banner',
+  reviews: 'Google rating and reviews',
+  services: 'Services',
+  tripPhotos: 'Customer trip photos (appears once added)',
+  about: 'About us',
+  team: 'Team (appears once added)',
+  accreditations: 'Accreditations (appears once added)',
+  faqs: 'Questions and answers',
+};
+// Copied by hand from the public listing. The owner updates it in the portal; nothing calls Google.
+const googleListing = {
+  rating: 4.9,
+  count: 36,
+  url: 'https://www.google.com/maps?cid=17482652872082537449',
+  asOf: '2026-12-30',
+};
 const extras = Object.fromEntries(
   ['whatsapp', 'facebook', 'instagram', 'youtube'].map((k) => [k, defaults.info[k]]),
 );

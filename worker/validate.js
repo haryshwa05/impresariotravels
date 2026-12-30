@@ -1,3 +1,4 @@
+import { homeSections } from '../app/content.js';
 import { inWindow } from '../app/site/helpers.js';
 export const validText = (s, n) => typeof s === 'string' && s.trim().length > 0 && s.length <= n;
 export const optText = (s, n) => s === undefined || s === null || (typeof s === 'string' && s.length <= n);
@@ -31,9 +32,6 @@ const lines = (v, max, n = 200) => list(v, max, (s) => validText(s, n));
 const dated = (x) => validDate(x.from) && validDate(x.until) && (!x.from || !x.until || x.from <= x.until);
 const seo = (x) => optText(x.seoTitle, 90) && optText(x.seoDescription, 220) && opt(x.shareImage, photo);
 
-export const sectionIds = [
-  'tours', 'offers', 'adventure', 'ideas', 'services', 'reviews', 'tripPhotos', 'team', 'accreditations', 'about', 'faqs',
-];
 export const audiences = ['honeymoon', 'family', 'school', 'corporate'];
 
 export function tourProblem(t) {
@@ -94,7 +92,7 @@ export function contentProblem(c) {
     [list(c.tripPhotos, 60, (p) => photo(p.photo) && optText(p.caption, 120)), 'Check the customer trip photos.'],
     [list(c.offers, 12, (o) => validText(o.title, 90) && optText(o.text, 300) && opt(o.photo, photo) && opt(o.link, siteLink) && dated(o)), 'Check the seasonal offers. Links must start with https:// or /'],
     [!c.banner || (optText(c.banner.text, 160) && opt(c.banner.link, siteLink) && dated(c.banner)), 'Check the homepage banner.'],
-    [list(c.sections, 20, (s) => sectionIds.includes(s.id) && typeof s.show === 'boolean') && uniqueBy(c.sections, (s) => s.id), 'Check the homepage section order.'],
+    [list(c.sections, 20, (s) => Object.hasOwn(homeSections, s.id) && typeof s.show === 'boolean') && uniqueBy(c.sections, (s) => s.id), 'Check the homepage section order.'],
     [lines(c.categories, 40, 45), 'Shorten the tour types.'],
     [faqs(c.faqs, 30), 'Each question needs an answer.'],
     [list(c.policies, 12, (p) => slug(p.id) && slug(p.slug) && validText(p.title, 90) && validText(p.body, 20000) && typeof p.visible === 'boolean') && uniqueBy(c.policies, (p) => p.slug), 'Each policy needs a title, text and its own address.'],

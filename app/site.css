@@ -600,3 +600,385 @@ main {
     padding-right: 66px;
   }
 }
+
+/* Sections settle into place as they scroll in. Browsers without scroll-driven animation, and
+   visitors who prefer reduced motion, simply see the finished layout. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .rise,
+    .cards > .card,
+    .ideaGrid > .idea,
+    .days li {
+      animation: settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+    .outdoors > .scene img,
+    .pageHero > .scene img {
+      animation: drift linear both;
+      animation-timeline: view();
+    }
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0.25;
+    translate: 0 26px;
+  }
+}
+@keyframes drift {
+  from {
+    scale: 1.12;
+  }
+  to {
+    scale: 1;
+  }
+}
+.topBanner {
+  background: var(--gold);
+  color: var(--ink);
+  text-align: center;
+  font-weight: 620;
+  padding: 10px 5%;
+}
+.topBanner a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sceneVideo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.videoToggle {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 1;
+  color: white;
+  border-color: #ffffffa8;
+  background: #08242955;
+}
+.block {
+  padding-block: clamp(58px, 6vw, 96px);
+}
+.narrow {
+  max-width: 900px;
+}
+.ratingLine {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: -58px;
+  margin-bottom: 62px;
+  font-weight: 550;
+}
+.ratingLine svg:first-child {
+  color: #e59a12;
+}
+.ratingLine:hover {
+  color: var(--green);
+}
+.reviews {
+  padding-block: clamp(58px, 6vw, 96px);
+}
+.reviewsGrid {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.8fr) 1.6fr;
+  gap: 26px;
+  align-items: start;
+}
+.googleCard {
+  background: linear-gradient(140deg, #0b4a45, #0a3438);
+  color: white;
+  border-radius: 24px;
+  padding: clamp(26px, 3vw, 44px);
+}
+.googleCard h2 {
+  font-size: clamp(1.8rem, 2.6vw, 2.6rem);
+}
+.googleCard small {
+  color: #c6dcd9;
+  margin-top: 16px;
+}
+.score {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 24px 0;
+}
+.score strong {
+  font: 400 4.4rem/1 var(--serif), Georgia, serif;
+}
+.score div > span {
+  display: block;
+}
+.stars {
+  color: var(--gold);
+  display: flex !important;
+  gap: 2px;
+  margin-bottom: 4px;
+}
+.star {
+  position: relative;
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+.star > span {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.alone {
+  grid-template-columns: 1fr;
+}
+.alone .googleCard {
+  display: grid;
+  grid-template-columns: 1.2fr auto auto;
+  align-items: center;
+  gap: 10px clamp(24px, 4vw, 60px);
+}
+.alone .googleCard small {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.alone .score {
+  margin: 0;
+}
+.reviewList {
+  columns: 2 280px;
+  column-gap: 18px;
+}
+.reviewList figure {
+  break-inside: avoid;
+  margin: 0 0 18px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+.reviewList blockquote {
+  margin: 0;
+  white-space: pre-line;
+}
+.reviewList figcaption {
+  margin-top: 14px;
+}
+.reviewList figcaption span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.offerGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 20px;
+}
+.offer {
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #fff6df;
+}
+.offer picture {
+  aspect-ratio: 2.1;
+  height: auto;
+}
+.offer > div {
+  padding: 22px;
+}
+.offer p {
+  margin: 6px 0 10px;
+}
+a.offer:hover h3 {
+  color: var(--green);
+}
+.ideaGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+.ideaGrid.large {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.idea {
+  position: relative;
+  display: block;
+  aspect-ratio: 0.82;
+  border-radius: 20px;
+  overflow: hidden;
+  color: white;
+  background: #0b3637;
+}
+.large .idea {
+  aspect-ratio: 1.7;
+}
+.idea img {
+  transition: transform 0.65s cubic-bezier(0.23, 0.63, 0.38, 0.99);
+}
+.idea:hover img {
+  transform: scale(1.05);
+}
+.idea span {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 70px 20px 20px;
+  background: linear-gradient(0deg, #04262be6, transparent);
+}
+.idea strong {
+  font: 400 clamp(1.35rem, 1.9vw, 1.9rem)/1.1 var(--serif), Georgia, serif;
+  letter-spacing: -0.02em;
+}
+.localLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-top: 28px;
+}
+.localLinks h3 {
+  margin-right: 10px;
+}
+.localLinks a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 17px;
+  border: 1px solid var(--border);
+  border-radius: 30px;
+  font-weight: 550;
+}
+.localLinks a:hover {
+  background: var(--soft);
+  color: var(--green);
+}
+.tripPhotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(46%, 230px), 1fr));
+  gap: 14px;
+}
+.tripPhotos figure {
+  margin: 0;
+}
+.tripPhotos picture {
+  aspect-ratio: 1;
+  height: auto;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.tripPhotos figcaption {
+  font-size: 0.92rem;
+  color: var(--muted);
+  margin-top: 7px;
+}
+.teamGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 28px;
+}
+.teamGrid picture,
+.initial {
+  aspect-ratio: 1;
+  height: auto;
+  border-radius: 20px;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.initial {
+  display: grid;
+  place-items: center;
+  background: var(--soft);
+  color: var(--green);
+  font: 400 5rem var(--serif), Georgia, serif;
+}
+.teamGrid b {
+  color: var(--green);
+  font-size: 0.95rem;
+}
+.teamGrid p {
+  color: var(--muted);
+  margin-top: 6px;
+}
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.badges > div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 22px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.badges picture {
+  width: 64px;
+  height: 48px;
+}
+.badges img {
+  object-fit: contain;
+}
+.badges svg {
+  color: var(--green);
+}
+.pageHero .crumbs {
+  color: #e2efed;
+  margin-bottom: 14px;
+}
+.pageHero .crumbs a:hover {
+  color: white;
+}
+.pageHero .heroActions {
+  margin-top: 28px;
+}
+.pageHero h1 {
+  max-width: 15ch;
+}
+.landing {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: clamp(36px, 6vw, 90px);
+  padding-block: 60px 80px;
+}
+.landing .prose > h2:first-child {
+  margin-top: 0;
+}
+.landing .faqs h2 {
+  font-size: clamp(1.55rem, 2.2vw, 2.05rem);
+}
+@media (max-width: 1050px) {
+  .ideaGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reviewsGrid,
+  .alone .googleCard,
+  .landing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 650px) {
+  .ideaGrid {
+    gap: 12px;
+  }
+  .idea span {
+    padding: 50px 14px 14px;
+  }
+  .idea span svg {
+    display: none;
+  }
+  .ideaGrid.large {
+    grid-template-columns: 1fr;
+  }
+  .ratingLine {
+    margin-top: -26px;
+    margin-bottom: 44px;
+    font-size: 0.95rem;
+  }
+}

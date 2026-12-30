@@ -72,7 +72,7 @@ test('page data cannot break out of its script tag', async () => {
 test('content saved by the first version still works', async () => {
   const env = newEnv();
   const old = structuredClone(defaults);
-  for (const k of ['pages', 'faqs']) delete old[k];
+  for (const k of ['pages', 'faqs', 'google', 'reviews', 'sections']) delete old[k];
   for (const k of ['whatsapp', 'facebook', 'instagram', 'youtube']) delete old.info[k];
   old.tours.forEach((t) => { delete t.stops; delete t.suits; });
   publish(env, old);
@@ -125,4 +125,43 @@ test('alerts and confirmations go out when email is configured, and failures nev
     assert.equal((await post(env, '/api/enquiries', enquiry)).status, 201);
     assert.equal(env.DB.raw.prepare('SELECT alert FROM enquiries').get().alert, 'failed');
   });
+});
+test('empty trust sections stay hidden and no review is invented', async () => {
+  const env = newEnv();
+  const html = await (await visit(env, '/')).text();
+  assert.ok(html.includes('Read all reviews on Google') && html.includes('cid=17482652872082537449'));
+  for (const text of ['Meet the team', 'Accreditations', 'From our travellers', 'Seasonal offers', '<blockquote>', 'Lorem', 'TODO'])
+    assert.ok(!html.includes(text), text);
+  const content = structuredClone(defaults);
+  Object.assign(content, {
+    reviews: [{ name: 'Test name', text: 'Test text' }],
+    team: [{ name: 'Test person', role: 'Test role' }],
+    offers: [{ title: 'Old offer', until: '2020-01-01' }, { title: 'Live offer' }],
+    sections: [{ id: 'faqs', show: true }, { id: 'services', show: false }],
+  });
+  publish(env, content);
+  const next = await (await visit(env, '/')).text();
+  assert.ok(next.includes('<blockquote>Test text') && next.includes('Meet the team') && next.includes('Live offer'));
+  assert.ok(!next.includes('Old offer') && !next.includes('From takeoff to touchdown'));
+  assert.ok(next.indexOf('Questions people ask') < next.indexOf('Meet the team'));
+});
+test('landing and From Chennai pages work, and hidden ones do not', async () => {
+  const env = newEnv();
+  for (const p of defaults.pages) assert.equal((await visit(env, '/' + p.section + '/' + p.slug + '/')).status, 200, p.id);
+  assert.equal((await visit(env, '/from-chennai/')).status, 200);
+  assert.equal((await visit(env, '/guides/')).status, 404);
+  const content = structuredClone(defaults);
+  content.pages[0].visible = false;
+  publish(env, content);
+  assert.equal((await visit(env, '/trips/honeymoon/')).status, 404);
+  assert.ok(!(await (await visit(env, '/sitemap.xml')).text()).includes('honeymoon'));
+});
+test('hero videos support the range requests Safari needs', async () => {
+  const env = newEnv();
+  const path = '/media/' + crypto.randomUUID() + '.mp4';
+  await env.BUCKET.put(path.slice(7), new Uint8Array([0, 1, 2, 3, 4, 5]));
+  const res = await visit(env, path, { headers: { range: 'bytes=2-3' } });
+  assert.equal(res.status, 206);
+  assert.equal(res.headers.get('content-range'), 'bytes 2-3/6');
+  assert.deepEqual([...new Uint8Array(await res.arrayBuffer())], [2, 3]);
 });

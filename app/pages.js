@@ -117,7 +117,7 @@ Collect passport copies early. One expired passport can hold up a group booking.
     slug: 'weekend-trips',
     title: 'Weekend trips from Chennai',
     intro: 'Short drives and overnight breaks you can take without using much leave.',
-    photo: 'temple',
+    photo: 'walking',
     body: `Distances are approximate road distances from the city. Weekend traffic leaving Chennai can add an hour or more, so early starts help.
 
 ## Under 100 km
