@@ -20,15 +20,9 @@ const handwriting = localFont({
   variable: '--hand',
 });
 
-export const metadata = {
-  title: {
-    default: 'Impresario Tours & Travels | Holidays & Adventure Tours',
-    template: '%s | Impresario Tours & Travels',
-  },
-  description:
-    'Explore holidays across India and overseas, from Himalayan hikes to the Andaman coast. Plan your own itinerary with our Chennai travel team.',
-  icons: { icon: '/icon.png' },
-};
+// Titles, descriptions and share tags for public pages come from server/seo.js, because they
+// depend on what the owner has published. Setting them here as well would duplicate them.
+export const metadata = { icons: { icon: '/icon.png' } };
 export const viewport = { themeColor: '#ffffff' };
 export default function Layout({ children }) {
   return (

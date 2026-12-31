@@ -1,5 +1,7 @@
+import { defaultPages } from './pages.js';
+
 export const imagePath = (key) => (key.startsWith('/media/') ? key : '/images/' + key + '.webp');
-export const thumb = (key) => (key.startsWith('/media/') ? key : '/images/' + key + '-sm.webp');
+export const thumb = (key) => (key.startsWith('/media/') ? key.replace(/\.webp$/, '-sm.webp') : '/images/' + key + '-sm.webp');
 export const photos = [
   'thailand',
   'manali',
@@ -59,6 +61,10 @@ export const defaults = {
       'Tell us about the people coming along, the places you keep thinking about and how you like to spend a day away. We’ll build the route around you, from the first flight to the last ride home.',
     aboutPhoto: 'railay',
     adventurePhoto: 'hikers',
+    whatsapp: '+91 63839 39810',
+    facebook: 'https://www.facebook.com/impresariotours/',
+    instagram: 'https://www.instagram.com/impresario_tours/',
+    youtube: '',
     adventureTitle: 'Adventure tours',
     adventureText:
       'Follow a forest trail through the Western Ghats, trek beneath the Annapurna range or take to the water in the Andamans.',
@@ -109,6 +115,13 @@ export const defaults = {
       headline: 'Thailand',
       location: 'Krabi, Thailand',
       intro: 'Sail between limestone cliffs, hidden lagoons and the turquoise waters of the Andaman Sea.',
+      suits: ['honeymoon', 'family'],
+      stops: [
+        { name: 'Krabi Airport', lat: 8.099, lng: 98.986 },
+        { name: 'Ao Nang', lat: 8.032, lng: 98.822 },
+        { name: 'Railay', lat: 8.012, lng: 98.838 },
+        { name: 'Phi Phi Islands', lat: 7.741, lng: 98.778 },
+      ],
       plan: [
         'Arrive in Krabi and settle in by Ao Nang Beach.',
         'Take a longtail boat to Railay and explore the coves.',
@@ -130,6 +143,12 @@ export const defaults = {
       headline: 'Manali',
       location: 'Himachal Pradesh, India',
       intro: 'Wander through cedar forests and mountain villages against a skyline of snow-covered peaks.',
+      suits: ['honeymoon', 'family', 'school'],
+      stops: [
+        { name: 'Manali', lat: 32.243, lng: 77.189 },
+        { name: 'Solang Valley', lat: 32.317, lng: 77.157 },
+        { name: 'Naggar', lat: 32.112, lng: 77.166 },
+      ],
       plan: [
         'Settle into Manali and take an evening stroll on Mall Road.',
         'Explore Hadimba Temple and Old Manali.',
@@ -151,6 +170,13 @@ export const defaults = {
       headline: 'Dubai',
       location: 'Downtown Dubai, UAE',
       intro: 'Cross the creek by abra, watch the city lights come on and head into the dunes at sunset.',
+      suits: ['family', 'corporate'],
+      stops: [
+        { name: 'Dubai Marina', lat: 25.08, lng: 55.14 },
+        { name: 'Al Fahidi', lat: 25.264, lng: 55.3 },
+        { name: 'Burj Khalifa district', lat: 25.197, lng: 55.274 },
+        { name: 'Abu Dhabi', lat: 24.412, lng: 54.475 },
+      ],
       plan: [
         'Arrive in Dubai and walk along the marina.',
         'Explore Al Fahidi and cross Dubai Creek by abra.',
@@ -169,6 +195,11 @@ export const defaults = {
       photo: 'andaman',
       extra: 'island',
       intro: 'Take a ferry to Swaraj Dweep and stay for the soft evening light at Radhanagar Beach.',
+      suits: ['honeymoon', 'family'],
+      stops: [
+        { name: 'Sri Vijaya Puram', lat: 11.667, lng: 92.736 },
+        { name: 'Swaraj Dweep', lat: 12.028, lng: 92.988 },
+      ],
       plan: [
         'Arrive in Sri Vijaya Puram and visit Cellular Jail.',
         'Take the ferry to Swaraj Dweep and spend sunset at Radhanagar.',
@@ -186,6 +217,12 @@ export const defaults = {
       photo: 'singapore',
       extra: 'marina',
       intro: 'Pair the gardens of Singapore with Kuala Lumpur’s night markets and a day in the highlands.',
+      suits: ['family', 'school', 'corporate'],
+      stops: [
+        { name: 'Singapore', lat: 1.29, lng: 103.852 },
+        { name: 'Kuala Lumpur', lat: 3.139, lng: 101.687 },
+        { name: 'Genting Highlands', lat: 3.424, lng: 101.793 },
+      ],
       plan: [
         'Arrive in Singapore and walk the waterfront.',
         'Explore the Botanic Gardens and Chinatown.',
@@ -210,6 +247,13 @@ export const defaults = {
       location: 'Taj Mahal, India',
       intro:
         'See the Taj Mahal in the morning light, then follow the road to Jaipur’s palaces and bazaars.',
+      suits: ['family', 'school'],
+      stops: [
+        { name: 'Delhi', lat: 28.614, lng: 77.209 },
+        { name: 'Agra', lat: 27.177, lng: 78.008 },
+        { name: 'Fatehpur Sikri', lat: 27.094, lng: 77.668 },
+        { name: 'Jaipur', lat: 26.912, lng: 75.787 },
+      ],
       plan: [
         'Arrive in Delhi and explore Connaught Place.',
         'See Humayun’s Tomb and the streets of Old Delhi.',
@@ -231,6 +275,12 @@ export const defaults = {
       extra: 'temple',
       intro:
         'Combine Bangkok’s riverside temples and street food with a few unhurried days by the Gulf of Thailand.',
+      suits: ['corporate'],
+      stops: [
+        { name: 'Pattaya', lat: 12.923, lng: 100.882 },
+        { name: 'Koh Larn', lat: 12.917, lng: 100.777 },
+        { name: 'Bangkok', lat: 13.756, lng: 100.502 },
+      ],
       plan: [
         'Transfer to Pattaya.',
         'Take a day trip to Koh Larn.',
@@ -252,6 +302,10 @@ export const defaults = {
       photo: 'ghats',
       extra: 'trails',
       intro: 'Walk through coffee country and follow misty ridgelines in the Western Ghats.',
+      suits: ['honeymoon', 'corporate'],
+      stops: [
+        { name: 'Madikeri, Coorg', lat: 12.424, lng: 75.738 },
+      ],
       plan: [
         'Settle into a plantation stay and explore the estate on foot.',
         'Join a local guide for a ridge hike, with the route selected for trail conditions and permits.',
@@ -270,6 +324,14 @@ export const defaults = {
       extra: 'bridge',
       intro:
         'Trek between hillside villages, rhododendron forests and mountain lodges on the Poon Hill route.',
+      suits: [],
+      stops: [
+        { name: 'Pokhara', lat: 28.209, lng: 83.986 },
+        { name: 'Tikhedhunga', lat: 28.361, lng: 83.738 },
+        { name: 'Ghorepani', lat: 28.401, lng: 83.699 },
+        { name: 'Tadapani', lat: 28.395, lng: 83.767 },
+        { name: 'Ghandruk', lat: 28.376, lng: 83.808 },
+      ],
       plan: [
         'Meet in Pokhara, review the route and check permits.',
         'Drive to the trailhead and walk to Tikhedhunga.',
@@ -291,6 +353,10 @@ export const defaults = {
       photo: 'rafting',
       extra: 'ganges',
       intro: 'Spend a day on the Ganges with a local rafting crew and an evening beside the ghats.',
+      suits: ['corporate'],
+      stops: [
+        { name: 'Rishikesh', lat: 30.087, lng: 78.268 },
+      ],
       plan: [
         'Arrive in Rishikesh and walk along the river.',
         'Meet the guides for a briefing and a rafting session, subject to river conditions.',
@@ -308,6 +374,11 @@ export const defaults = {
       photo: 'diving',
       extra: 'turtle',
       intro: 'Explore coral gardens off Swaraj Dweep with a dive plan matched to your experience.',
+      suits: ['honeymoon'],
+      stops: [
+        { name: 'Sri Vijaya Puram', lat: 11.667, lng: 92.736 },
+        { name: 'Swaraj Dweep', lat: 12.028, lng: 92.988 },
+      ],
       plan: [
         'Arrive in Sri Vijaya Puram.',
         'Ferry to Swaraj Dweep and meet the dive team.',
@@ -328,6 +399,12 @@ export const defaults = {
       extra: 'paddles',
       intro:
         'Paddle the narrow channels of Ao Thalane, where mangrove roots reach down into still green water.',
+      suits: [],
+      stops: [
+        { name: 'Ao Nang', lat: 8.032, lng: 98.822 },
+        { name: 'Ao Thalane', lat: 8.163, lng: 98.755 },
+        { name: 'Railay', lat: 8.012, lng: 98.838 },
+      ],
       plan: [
         'Arrive in Krabi and settle into Ao Nang.',
         'Join a guided paddle through Ao Thalane at a suitable tide.',
@@ -336,7 +413,74 @@ export const defaults = {
       ],
     },
   ].map((t) => ({ ...t, visible: true })),
+  pages: defaultPages,
+  faqs: [
+    { q: 'Can the route or dates be changed?', a: 'Yes. Every itinerary here is a starting point. We adjust the dates, pace, hotels and stops around your group.' },
+    { q: 'How do I get a price?', a: 'Send an enquiry or a WhatsApp message with your dates and group size. We reply with a written quote that lists what is and isn’t included.' },
+    { q: 'Does an enquiry reserve my place?', a: 'No. Nothing is booked and nothing is charged until you accept a quote and confirm with our team.' },
+    { q: 'Do you help with visas?', a: 'We help with paperwork and application steps. The decision always rests with the authorities.' },
+  ],
 };
+
+// Every field added after the first release is optional in a saved blob. This is the one
+// place that fills them in, so the site, the portal and the server all see the same shape.
+export function normalise(saved) {
+  const c = saved || defaults;
+  return {
+    ...c,
+    info: { ...extras, ...c.info },
+    tours: c.tours.map((t) => {
+      const original = defaults.tours.find((d) => d.id === t.id && d.name === t.name);
+      return {
+        ...t,
+        stops: t.stops ?? original?.stops ?? [],
+        suits: t.suits ?? original?.suits ?? [],
+      };
+    }),
+    pages: c.pages ?? defaults.pages,
+    faqs: c.faqs ?? defaults.faqs,
+    policies: c.policies ?? [],
+    google: c.google ?? googleListing,
+    reviews: c.reviews ?? [],
+    team: c.team ?? [],
+    accreditations: c.accreditations ?? [],
+    tripPhotos: c.tripPhotos ?? [],
+    offers: c.offers ?? [],
+    banner: c.banner ?? null,
+    categories: c.categories ?? kinds,
+    sections: [
+      ...(c.sections ?? []).filter((s) => homeSections[s.id]),
+      ...Object.keys(homeSections)
+        .filter((id) => !c.sections?.some((s) => s.id === id))
+        .map((id) => ({ id, show: true })),
+    ],
+  };
+}
+// Homepage sections in their usual order. Those marked "appears once added" stay hidden while empty.
+export const homeSections = {
+  tours: 'Tours and search',
+  offers: 'Seasonal offers (appears once added)',
+  ideas: 'Trip ideas',
+  adventure: 'Adventure banner',
+  reviews: 'Google rating and reviews',
+  services: 'Services',
+  tripPhotos: 'Customer trip photos (appears once added)',
+  about: 'About us',
+  team: 'Team (appears once added)',
+  accreditations: 'Accreditations (appears once added)',
+  faqs: 'Questions and answers',
+};
+// Copied by hand from the public listing. The owner updates it in the portal; nothing calls Google.
+const googleListing = {
+  rating: 4.9,
+  count: 36,
+  url: 'https://www.google.com/maps?cid=17482652872082537449',
+  asOf: '2026-12-30',
+};
+const extras = Object.fromEntries(
+  ['whatsapp', 'facebook', 'instagram', 'youtube'].map((k) => [k, defaults.info[k]]),
+);
+
 
 // Existing portal records predate service photography. Look up by name so removals
 // and reordering never attach one service's photo to the next.

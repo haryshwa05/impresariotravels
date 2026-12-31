@@ -5,23 +5,33 @@
   "type": "module",
   "scripts": {
     "build": "next build --webpack && node scripts/package.mjs",
-    "dev": "node scripts/preview.mjs",
+    "vercel-build": "npm run build && npm run db:migrate",
+    "dev": "node scripts/dev.mjs",
     "dev:ui": "next dev",
+    "pretest": "node scripts/build-test-server.mjs",
     "test": "node --test tests/*.test.mjs",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node scripts/migrate.mjs"
   },
   "dependencies": {
-    "next": "16.5.2",
-    "react": "^19.2.6",
-    "react-dom": "^19.2.6",
-    "lucide-react": "^1.31.0",
+    "@anthropic-ai/sdk": "^1.25.0",
     "@fontsource-variable/dm-sans": "^5.2.5",
+    "@fontsource/caveat": "^5.2.5",
     "@fontsource/dm-serif-display": "^5.2.5",
-    "@fontsource/caveat": "^5.2.5"
+    "@vercel/functions": "^4.0.10",
+    "lucide-react": "^1.31.0",
+    "next": "16.5.2",
+    "pg": "^8.23.1",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6"
   },
   "devDependencies": {
-    "drizzle-orm": "0.45.2",
+    "@electric-sql/pglite": "^0.6.4",
     "drizzle-kit": "0.31.10",
-    "wrangler": "4.92.0"
+    "drizzle-orm": "0.45.2",
+    "esbuild": "0.25.12"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }
