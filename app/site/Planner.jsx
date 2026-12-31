@@ -49,7 +49,7 @@ export function Planner({ tours, info, plan, cards }) {
         <small className="full">Your answers are sent to Anthropic, our AI provider, to write the draft. Please leave out names and phone numbers. <a href="/privacy/">Privacy</a></small>
         {error && <div className="error full" role="alert">{error}</div>}
         <button className="pill primary full" disabled={busy}><Sparkles size={18} /> {busy ? 'Drafting your trip…' : draft ? 'Draft again' : 'Draft my trip'}</button>
-        <div role="status" className="full">{busy && <small>This can take up to a minute.</small>}</div>
+        <div role="status" className="full">{busy && <small>This can take about a minute.</small>}</div>
       </form>
       {draft && (
         <section className="draft" aria-busy={busy}>

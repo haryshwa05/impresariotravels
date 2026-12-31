@@ -19,7 +19,7 @@ writeFileSync(fn + '/package.json', '{"type":"commonjs"}');
 const save = (file, value) => writeFileSync(file, JSON.stringify(value, null, 2));
 save(fn + '/.vc-config.json', {
   runtime: 'nodejs24.x', handler: 'index.js', launcherType: 'Nodejs', shouldAddHelpers: false, supportsResponseStreaming: true,
-  maxDuration: 120, // AI drafts can take over a minute
+  maxDuration: 60, // the most every Vercel plan allows
   regions: ['bom1'], // Mumbai: closest to customers, and to a Supabase project in Mumbai
 });
 const cache = (src, value) => ({ src, headers: { 'Cache-Control': value, 'X-Content-Type-Options': 'nosniff' }, continue: true });

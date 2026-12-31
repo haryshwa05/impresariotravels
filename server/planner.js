@@ -75,7 +75,7 @@ export async function draftPlan(req, env, content) {
   const answers = { days, travellers: people, group: b.group, budget_per_person: b.budget, destination: b.destination, month: b.month, interests: b.interests };
   let used = null;
   try {
-    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 0, timeout: 100000 });
+    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 0, timeout: 52000 });
     const reply = await client.messages.create({
       model,
       max_tokens: MAX_TOKENS,
