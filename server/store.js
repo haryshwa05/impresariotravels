@@ -1,7 +1,8 @@
 import { normalise } from '../app/content.js';
 
 export async function loadContent(db) {
-  const row = await db.prepare('SELECT content FROM portal WHERE id=1').first();
+  // Before a database is connected, the site shows its starter content.
+  const row = db && (await db.prepare('SELECT content FROM portal WHERE id=1').first());
   // Fingerprint the text itself: a restored backup can reuse an old revision number.
   let print = 7;
   const raw = row?.content || '';

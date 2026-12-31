@@ -5,10 +5,10 @@ import { defaults } from '../app/content.js';
 import { cookieOf, database, enquiry, newEnv, origin, password, post, setupCode, signIn, visit } from './helpers.mjs';
 
 const get = (env, path, cookie) => visit(env, '/api/admin' + path, { headers: cookie ? { cookie } : {} });
-const from = (ip) => ({ headers: { 'cf-connecting-ip': ip } });
+const from = (ip) => ({ headers: { 'x-real-ip': ip } });
 
 test('setup needs the hosting code, works once per code and never stores the password', async () => {
-  const env = newEnv();
+  const env = await newEnv();
   const setup = (code, pass = password) => post(env, '/api/admin/setup', { code, password: pass });
   assert.deepEqual(await (await get(env, '/state')).json(), { state: 'setup', code: false });
   assert.equal((await setup('')).status, 403, 'no code configured');
@@ -22,13 +22,13 @@ test('setup needs the hosting code, works once per code and never stores the pas
   assert.equal(res.status, 200);
   assert.match(res.headers.get('set-cookie'), /^__Host-desk=[\w-]{43}; Path=\/; Max-Age=\d+; HttpOnly; Secure; SameSite=Strict$/);
   assert.equal((await setup(setupCode, 'another long password')).status, 403, 'a used code cannot claim the portal again');
-  const row = env.DB.raw.prepare('SELECT * FROM auth').get(), sessionRow = env.DB.raw.prepare('SELECT * FROM sessions').get();
+  const row = (await env.DB.raw('SELECT * FROM auth'))[0], sessionRow = (await env.DB.raw('SELECT * FROM sessions'))[0];
   assert.match(row.password, /^scrypt\$16384\$8\$5\$/);
   assert.ok(!JSON.stringify([row, sessionRow]).includes(password) && !JSON.stringify(row).includes(setupCode));
   assert.ok(!cookieOf(res).includes(sessionRow.id), 'only a hash of the session is stored');
 });
 test('a new setup code recovers a lost password and signs out old sessions', async () => {
-  const env = newEnv(), old = await signIn(env);
+  const env = await newEnv(), old = await signIn(env);
   assert.deepEqual(await (await get(env, '/state')).json(), { state: 'login', code: false });
   env.SETUP_CODE = 'a-second-code-for-recovery';
   assert.equal((await (await get(env, '/state')).json()).code, true);
@@ -38,7 +38,7 @@ test('a new setup code recovers a lost password and signs out old sessions', asy
   assert.equal((await post(env, '/api/admin/login', { password: 'new words entirely here' })).status, 200);
 });
 test('sign in, sign out, session expiry and password change', async () => {
-  const env = newEnv(), first = await signIn(env);
+  const env = await newEnv(), first = await signIn(env);
   const second = cookieOf(await post(env, '/api/admin/login', { password }));
   assert.notEqual(first, second);
   assert.equal((await post(env, '/api/admin/logout', {}, { cookie: second })).status, 200);
@@ -49,24 +49,23 @@ test('sign in, sign out, session expiry and password change', async () => {
   assert.equal(changed.status, 200);
   assert.equal((await get(env, '', first)).status, 401);
   assert.equal((await get(env, '', cookieOf(changed))).status, 200);
-  env.DB.raw.exec('UPDATE sessions SET expires=1');
+  await env.DB.raw('UPDATE sessions SET expires=1');
   assert.equal((await get(env, '', cookieOf(changed))).status, 401);
 });
 test('repeated wrong passwords are blocked per address', async () => {
-  const env = newEnv();
+  const env = await newEnv();
   await signIn(env);
   const attempt = (pass, ip) => post(env, '/api/admin/login', { password: pass }, from(ip));
   for (let i = 0; i < 8; i++) assert.equal((await attempt('guess' + i, '203.0.113.5')).status, 401);
   assert.equal((await attempt(password, '203.0.113.5')).status, 429, 'even the right password waits');
   assert.equal((await attempt(password, '203.0.113.9')).status, 200, 'other addresses are unaffected');
 });
-test('a portal claimed under the old sign-in still needs setup and keeps its content', async () => {
-  const db = database(1);
+test('content saved by the first version still works, and its old sign-in does not', async () => {
+  const db = await database();
   const old = { tours: [{ ...defaults.tours[0], name: 'Kept from before' }], services: defaults.services.map(({ title, text }) => ({ title, text })), info: Object.fromEntries(['phone', 'second', 'email', 'address', 'title', 'about', 'adventureTitle', 'adventureText', 'aboutPhoto', 'adventurePhoto'].map((k) => [k, defaults.info[k]])) };
-  db.raw.prepare("INSERT INTO portal(id,owner,revision,content) VALUES(1,'someone',7,?)").run(JSON.stringify(old));
-  db.raw.prepare("INSERT INTO enquiries(id,added,customer,status) VALUES('e1',1,?,'New')").run(JSON.stringify(enquiry));
-  db.finish();
-  const env = { ...newEnv(), DB: db };
+  await db.raw("INSERT INTO portal(id,owner,revision,content) VALUES(1,'someone',7,$1)", JSON.stringify(old));
+  await db.raw("INSERT INTO enquiries(id,added,customer,status) VALUES('e1',1,$1,'New')", JSON.stringify(enquiry));
+  const env = { ...await newEnv(), DB: db };
   assert.equal((await visit(env, '/api/admin', { headers: { 'oai-authenticated-user-id': 'someone' } })).status, 401);
   const cookie = await signIn(env), view = await (await get(env, '', cookie)).json();
   assert.equal(view.content.tours[0].name, 'Kept from before');
@@ -75,7 +74,7 @@ test('a portal claimed under the old sign-in still needs setup and keeps its con
   assert.equal((await post(env, '/api/admin/content', { content: view.content, revision: 7 }, { method: 'PUT', cookie })).status, 200, 'the filled-in content saves back');
 });
 test('history restores an earlier version and can itself be undone', async () => {
-  const env = newEnv(), cookie = await signIn(env);
+  const env = await newEnv(), cookie = await signIn(env);
   const put = (title, revision) => {
     const content = structuredClone(defaults);
     content.info.title = title;
@@ -95,7 +94,7 @@ test('history restores an earlier version and can itself be undone', async () =>
   assert.equal(await title(), 'Two');
 });
 test('enquiry notes, follow-ups, quotes and deletion', async () => {
-  const env = newEnv(), cookie = await signIn(env);
+  const env = await newEnv(), cookie = await signIn(env);
   await post(env, '/api/enquiries', enquiry);
   const row = async () => (await (await get(env, '', cookie)).json()).enquiries[0];
   const { id } = await row();
@@ -110,7 +109,7 @@ test('enquiry notes, follow-ups, quotes and deletion', async () => {
   assert.equal(await row(), undefined);
 });
 test('the spreadsheet export cannot run formulas', async () => {
-  const env = newEnv(), cookie = await signIn(env);
+  const env = await newEnv(), cookie = await signIn(env);
   await post(env, '/api/enquiries', { ...enquiry, name: '=HYPERLINK("evil","x")', city: '@SUM(A1)', notes: 'two\nlines, "quoted"' });
   assert.equal((await get(env, '/enquiries.csv')).status, 401);
   const csv = await (await get(env, '/enquiries.csv', cookie)).text();
@@ -119,7 +118,7 @@ test('the spreadsheet export cannot run formulas', async () => {
   assert.ok(csv.includes('"two\nlines, ""quoted"""'));
 });
 test('photo library: small copies, listing, and no deleting photos in use', async () => {
-  const env = newEnv(), cookie = await signIn(env);
+  const env = await newEnv(), cookie = await signIn(env);
   const file = readFileSync('public/images/thailand-sm.webp');
   const send = (path, body = file) => visit(env, '/api/admin' + path, { method: 'POST', headers: { origin, cookie, 'content-type': 'image/webp' }, body });
   const { path } = await (await send('/photos?name=Beach.jpg')).json();
@@ -137,7 +136,7 @@ test('photo library: small copies, listing, and no deleting photos in use', asyn
   assert.equal((await visit(env, path)).status, 404);
 });
 test('tour previews are private to the owner', async () => {
-  const env = newEnv(), cookie = await signIn(env);
+  const env = await newEnv(), cookie = await signIn(env);
   const tour = { ...defaults.tours[0], name: 'Unsaved draft tour', visible: false };
   assert.equal((await post(env, '/api/admin/preview', { tour })).status, 401);
   assert.equal((await post(env, '/api/admin/preview', { tour }, { cookie })).status, 200);
@@ -150,7 +149,7 @@ test('tour previews are private to the owner', async () => {
   assert.ok(!(await (await visit(env, '/tours/' + tour.id + '/')).text()).includes('Unsaved draft tour'));
 });
 test('the alert address set in the portal is validated and used', async () => {
-  const env = newEnv({ ALERT_TO: 'env@example.com' }), cookie = await signIn(env);
+  const env = await newEnv({ ALERT_TO: 'env@example.com' }), cookie = await signIn(env);
   const put = (alertTo) => post(env, '/api/admin/settings', { alertTo }, { method: 'PUT', cookie });
   assert.equal((await put('nope')).status, 400);
   assert.deepEqual(await (await put('desk@example.com')).json(), { recipient: 'desk@example.com' });

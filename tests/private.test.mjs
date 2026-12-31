@@ -7,7 +7,7 @@ const quote = { title: 'Krabi for four', customer: 'Private Customer', days: ['A
 const trip = { title: 'Krabi trip', customer: 'Private Customer', days: [{ title: 'Arrive', text: 'Pickup at 9' }], contacts: [{ name: 'Driver', phone: '+91 98765 43210' }] };
 const later = '2099-01-01';
 async function desk(extra) {
-  const env = newEnv(extra), cookie = await signIn(env);
+  const env = await newEnv(extra), cookie = await signIn(env);
   const admin = async (path, body, method = 'POST') => {
     const res = await post(env, '/api/admin' + path, body, { method, cookie });
     return { status: res.status, ...(await res.json()) };
@@ -76,27 +76,38 @@ test('quotes and trips are validated on the server', async () => {
 test('trip documents open only through a live trip link', async () => {
   const { env, cookie, admin, make } = await desk();
   const one = await make('trip', trip), other = await make('trip', trip);
-  const upload = (body, name = 'e-ticket.pdf', auth = cookie) =>
-    visit(env, '/api/admin/document?trip=' + one.id + '&name=' + encodeURIComponent(name), { method: 'POST', headers: { origin, cookie: auth }, body });
+  const step = (path, body, auth = cookie) => post(env, '/api/admin/document/' + path, body, { cookie: auth });
+  const upload = async (body, name) => {
+    const { id, url } = await (await step('start', { trip: one.id })).json();
+    assert.equal((await env.BUCKET.send(url, { method: 'PUT', body })).status, 200);
+    return step('finish', { trip: one.id, id, name });
+  };
   const pdf = new TextEncoder().encode('%PDF-1.7 secret ticket');
-  assert.equal((await upload(pdf, 'a.pdf', '')).status, 401);
+  assert.equal((await step('start', { trip: one.id }, '')).status, 401);
+  assert.equal((await step('finish', { trip: one.id, id: crypto.randomUUID(), name: 'a.pdf' })).status, 404, 'nothing was uploaded');
   assert.equal((await upload(new TextEncoder().encode('<script>alert(1)</script>'), 'x.pdf')).status, 400, 'the contents decide, not the name');
+  assert.equal((await upload(new Uint8Array([...pdf, ...new Uint8Array(10000000)]), 'big.pdf')).status, 400);
+  assert.equal(env.BUCKET.objects.size, 0, 'refused files are removed');
   const doc = await (await upload(pdf, '../"e\r\n-ticket.html')).json();
   assert.equal(doc.name, '..\"e-ticket.html.pdf');
   const file = await visit(env, '/trip/' + one.token + '/doc/' + doc.id);
-  assert.equal(file.status, 200);
-  assert.match(file.headers.get('content-disposition'), /^attachment; filename="[\w .()-]+"/);
+  assert.equal(file.status, 302);
+  assert.equal(file.headers.get('referrer-policy'), 'no-referrer');
+  const saved = await env.BUCKET.send(file.headers.get('location'));
+  assert.match(saved.headers.get('content-disposition'), /^attachment/);
+  assert.equal(await saved.text(), '%PDF-1.7 secret ticket');
   assert.equal(file.headers.get('cache-control'), 'private, no-store');
   const [key] = [...env.BUCKET.objects.keys()];
-  assert.match(key, /^private\//);
-  for (const path of ['/media/' + key, '/media/' + doc.id + '.pdf', '/media/' + doc.id, '/media/../' + key, '/media/' + doc.id + '.webp', '/' + key, '/trip/' + other.token + '/doc/' + doc.id, '/trip/' + 'B'.repeat(43) + '/doc/' + doc.id])
+  assert.match(key, /^website\/private\//);
+  assert.equal((await env.BUCKET.send('https://files.test/storage/v1/object/authenticated/' + key)).status, 401);
+  for (const path of ['/media/' + key.slice(8), '/media/' + key, '/media/' + doc.id + '.pdf', '/media/' + doc.id, '/media/../' + key, '/media/' + doc.id + '.webp', '/' + key, '/trip/' + other.token + '/doc/' + doc.id, '/trip/' + 'B'.repeat(43) + '/doc/' + doc.id])
     assert.equal((await visit(env, path)).status, 404, path);
   const view = await (await visit(env, '/trip/' + one.token + '/')).text();
   assert.ok(view.includes('Pickup at 9') && view.includes('noindex') && !view.includes(one.id));
   await admin('/trip/revoke', { id: one.id, revoked: true });
   for (const path of ['/trip/' + one.token + '/', '/trip/' + one.token + '/doc/' + doc.id, '/api/trip/' + one.token]) assert.notEqual((await visit(env, path)).status, 200, path);
   await admin('/trip/revoke', { id: one.id, revoked: false });
-  env.DB.raw.prepare("UPDATE trips SET expires='2020-01-01' WHERE id=?").run(one.id);
+  await env.DB.raw("UPDATE trips SET expires='2020-01-01' WHERE id=$1", one.id);
   assert.equal((await visit(env, '/trip/' + one.token + '/')).status, 410);
   assert.equal((await visit(env, '/trip/' + one.token + '/doc/' + doc.id)).status, 404);
   await admin('/trip', { id: one.id }, 'DELETE');
@@ -118,27 +129,27 @@ test('deposits are off by default, and test mode never claims to be live', async
   assert.equal((await (await post(env, url + '/deposit', { amount: 1 })).json()).status, 'pending');
   const paid = await (await post(env, url + '/deposit/confirm', {})).json();
   assert.deepEqual([paid.payment, paid.testMode], ['paid', true]);
-  const row = env.DB.raw.prepare('SELECT * FROM payments').get();
+  const row = (await env.DB.raw('SELECT * FROM payments'))[0];
   assert.deepEqual([row.amount, row.live, row.provider], [10000, 0, 'test'], 'the amount comes from the quote, not the browser');
 });
 
 const answers = { days: 2, people: 2, interests: 'beaches' };
 const plan = { possible: true, title: 'Two days by the sea', summary: 'A short break. It costs ₹9,000 in total.', days: [{ title: 'Arrive', plan: 'Walk on the beach.' }, { title: 'Home', plan: 'Swim, then travel.' }], tours: [defaults.tours[0].id, 'invented'], check: ['Sea conditions'] };
 const reply = (body, extra = {}) => () => Response.json({ id: 'm', type: 'message', role: 'assistant', model: 'm', content: [{ type: 'text', text: JSON.stringify(body) }], stop_reason: 'end_turn', usage: { input_tokens: 1000, output_tokens: 1000 }, ...extra });
-const spent = (env) => env.DB.raw.prepare("SELECT count FROM limits WHERE key LIKE 'ai-spend:%'").get()?.count;
+const spent = async (env) => (await env.DB.raw("SELECT count FROM limits WHERE key LIKE 'ai-spend:%'"))[0]?.count;
 const ai = { ANTHROPIC_API_KEY: 'test-key-not-real' };
 
 test('the planner is hidden without a key', async () => {
-  const env = newEnv();
+  const env = await newEnv();
   assert.equal((await visit(env, '/plan/')).status, 404);
   assert.equal((await post(env, '/api/plan', answers)).status, 404);
   assert.ok(!(await (await visit(env, '/')).text()).includes('/plan/'));
-  const on = newEnv(ai);
+  const on = await newEnv(ai);
   const html = await (await visit(on, '/plan/')).text();
   assert.ok(html.includes('AI trip planner') && !html.includes(ai.ANTHROPIC_API_KEY));
 });
 test('the planner drafts a trip, drops prices and invented tours, and counts real spend', async () => {
-  const env = newEnv(ai);
+  const env = await newEnv(ai);
   await withFetch(reply(plan), async (calls) => {
     const res = await post(env, '/api/plan', answers), out = await res.json();
     assert.equal(res.status, 200);
@@ -147,21 +158,21 @@ test('the planner drafts a trip, drops prices and invented tours, and counts rea
     assert.equal(new URL(calls[0].url).hostname, 'api.anthropic.com');
     assert.equal(calls[0].body.output_config.format.type, 'json_schema');
   });
-  assert.equal(spent(env), 24000, '1,000 tokens in and out at $4 and $20 per million');
+  assert.equal(await spent(env), 24000, '1,000 tokens in and out at $4 and $20 per million');
 });
 test('planner limits: input, per address, per day and monthly spend', async () => {
   // Slow enough that simultaneous requests really overlap.
   const slow = async () => (await new Promise((done) => setTimeout(done, 15)), reply(plan)());
   await withFetch(slow, async (calls) => {
-    const env = newEnv(ai);
+    const env = await newEnv(ai);
     for (const bad of [{ days: 1 }, { days: 99 }, { people: 0 }, { interests: '' }, { interests: 'x'.repeat(401) }]) assert.equal((await post(env, '/api/plan', { ...answers, ...bad })).status, 400);
     for (let i = 0; i < 12; i++) assert.equal((await post(env, '/api/plan', answers)).status, 200);
     assert.equal((await post(env, '/api/plan', answers)).status, 429);
     const before = calls.length;
-    const daily = newEnv({ ...ai, AI_DAILY_LIMIT: '1' });
+    const daily = await newEnv({ ...ai, AI_DAILY_LIMIT: '1' });
     assert.equal((await post(daily, '/api/plan', answers)).status, 200);
     assert.equal((await post(daily, '/api/plan', answers)).status, 503);
-    const poor = newEnv({ ...ai, AI_MONTHLY_USD: '0.3' });
+    const poor = await newEnv({ ...ai, AI_MONTHLY_USD: '0.3' });
     // Each request reserves its worst case ($0.26), so two at once cannot both start.
     const both = await Promise.all([1, 2].map(() => post(poor, '/api/plan', answers)));
     assert.deepEqual(both.map((r) => r.status).sort(), [200, 503]);
@@ -178,12 +189,12 @@ test('planner failures are friendly and accounted for', async () => {
     [() => { throw new TypeError('network'); }, 502, 260000],
   ];
   for (const [handler, status, cost] of cases) {
-    const env = newEnv(ai);
+    const env = await newEnv(ai);
     await withFetch(handler, async () => {
       const res = await post(env, '/api/plan', answers);
       assert.equal(res.status, status);
       assert.ok(!/overloaded|network|refusal/.test((await res.json()).error));
     });
-    assert.equal(spent(env), cost);
+    assert.equal(await spent(env), cost);
   }
 });

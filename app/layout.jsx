@@ -20,7 +20,7 @@ const handwriting = localFont({
   variable: '--hand',
 });
 
-// Titles, descriptions and share tags for public pages come from worker/seo.js, because they
+// Titles, descriptions and share tags for public pages come from server/seo.js, because they
 // depend on what the owner has published. Setting them here as well would duplicate them.
 export const metadata = { icons: { icon: '/icon.png' } };
 export const viewport = { themeColor: '#ffffff' };

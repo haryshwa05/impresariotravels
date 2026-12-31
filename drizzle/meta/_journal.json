@@ -8,27 +8,6 @@
       "when": 1797422770026,
       "tag": "0000_chubby_gunslinger",
       "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "6",
-      "when": 1798632842490,
-      "tag": "0001_cheerful_baron_strucker",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1798633266955,
-      "tag": "0002_chunky_thor",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "6",
-      "when": 1798633855971,
-      "tag": "0003_cheerful_darkhawk",
-      "breakpoints": true
     }
   ]
 }

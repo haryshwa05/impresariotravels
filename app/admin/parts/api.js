@@ -19,6 +19,14 @@ export async function api(path = '', method = 'GET', data) {
   return value;
 }
 
+// Sends a large file straight to storage, then asks the server to check it.
+export async function sendFile(kind, file, details = {}) {
+  const { url, ...target } = await api('/' + kind + '/start', 'POST', details);
+  const res = await fetch(url, { method: 'PUT', headers: { 'Content-Type': kind === 'video' ? 'video/mp4' : 'application/octet-stream' }, body: file.slice() }).catch(() => null);
+  if (!res?.ok) throw Error('The upload didn’t finish. Check your connection and try again.');
+  return api('/' + kind + '/finish', 'POST', { ...details, ...target });
+}
+
 async function shrink(img, max, quality) {
   const scale = Math.min(1, max / Math.max(img.width, img.height));
   const canvas = document.createElement('canvas');

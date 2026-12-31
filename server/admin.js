@@ -3,7 +3,7 @@ import { deskRoutes } from './desk.js';
 import { error, json, readBody } from './http.js';
 import { mailReady, sendMail } from './mail.js';
 import { loadContent, recipientFor, saveSetting, setting } from './store.js';
-import { contentProblem, optText, photo, publicContent, tourProblem, validDate, validEmail, validText } from './validate.js';
+import { contentProblem, optText, photo, publicContent, tourProblem, validDate, validEmail, validText, video } from './validate.js';
 
 const KEEP_HISTORY = 40;
 const statuses = ['New', 'Contacted', 'Quoted', 'Closed', 'Spam'];
@@ -34,11 +34,11 @@ async function exportEnquiries(db) {
   });
 }
 
-// Stores the version being replaced, then the new one, in one transaction. Both statements check
-// the revision, so a stale window changes nothing.
+// Stores the version being replaced, then the new one, in one transaction. The first locks the
+// row and both check the revision, so a stale window changes nothing.
 async function saveContent(db, revision, content, label) {
   const [, saved] = await db.batch([
-    db.prepare('INSERT INTO history(saved,label,content) SELECT ?,?,content FROM portal WHERE id=1 AND revision=?').bind(Date.now(), label, revision),
+    db.prepare('INSERT INTO history(saved,label,content) SELECT CAST(? AS bigint),?,content FROM portal WHERE id=1 AND revision=? FOR UPDATE').bind(Date.now(), label, revision),
     db.prepare('UPDATE portal SET content=?,revision=revision+1 WHERE id=1 AND revision=?').bind(content, revision),
   ]);
   if (!saved.meta.changes) return error('Another window saved changes. Reload the portal before editing again.', 409);
@@ -46,29 +46,38 @@ async function saveContent(db, revision, content, label) {
   return json({ revision: revision + 1 });
 }
 
-async function upload(req, env, url) {
-  const db = env.DB, type = req.headers.get('content-type');
-  const isVideo = type === 'video/mp4', limit = isVideo ? 30000000 : 3000000;
-  if (!isVideo && type !== 'image/webp') return error('Choose a photo or an MP4 video.');
-  if (+req.headers.get('content-length') > limit) return error(isVideo ? 'Choose a video under 30 MB.' : 'Choose a smaller photo.');
+async function uploadPhoto(req, env, url) {
+  const db = env.DB, type = 'image/webp', limit = 3000000;
+  if (req.headers.get('content-type') !== type) return error('Choose a photo.');
+  if (+req.headers.get('content-length') > limit) return error('Choose a smaller photo.');
   const bytes = await req.arrayBuffer();
   const h = String.fromCharCode(...new Uint8Array(bytes, 0, Math.min(16, bytes.byteLength)));
-  if (bytes.byteLength > limit || (isVideo ? h.slice(4, 8) !== 'ftyp' : !h.startsWith('RIFF') || !h.slice(8).startsWith('WEBPVP8')))
-    return error(isVideo ? 'Please upload a valid MP4 video under 30 MB.' : 'Please upload a valid photo.');
+  if (bytes.byteLength > limit || !h.startsWith('RIFF') || !h.slice(8).startsWith('WEBPVP8')) return error('Please upload a valid photo.');
   // A second, small copy of a photo that is already in the library.
   const small = url.searchParams.get('small');
   if (small !== null) {
-    if (isVideo || !photo(small) || !(await db.prepare('SELECT key FROM photos WHERE key=?').bind(small.slice(7)).first())) return error('Photo not found.', 404);
-    await env.BUCKET.put(small.slice(7).replace('.webp', '-sm.webp'), bytes, { httpMetadata: { contentType: type } });
+    if (!photo(small) || !(await db.prepare('SELECT key FROM photos WHERE key=?').bind(small.slice(7)).first())) return error('Photo not found.', 404);
+    await env.BUCKET.put(small.slice(7).replace('.webp', '-sm.webp'), bytes, type);
     return json({ ok: true }, 201);
   }
-  const key = crypto.randomUUID() + (isVideo ? '.mp4' : '.webp');
-  await env.BUCKET.put(key, bytes, { httpMetadata: { contentType: type } });
-  if (!isVideo) {
-    const name = (url.searchParams.get('name') || 'Photo').replace(/[\x00-\x1f]/g, '').slice(0, 120);
-    await db.prepare('INSERT INTO photos(key,name,added) VALUES(?,?,?)').bind(key, name, Date.now()).run();
-  }
+  const key = crypto.randomUUID() + '.webp';
+  await env.BUCKET.put(key, bytes, type);
+  const name = (url.searchParams.get('name') || 'Photo').replace(/[\x00-\x1f]/g, '').slice(0, 120);
+  await db.prepare('INSERT INTO photos(key,name,added) VALUES(?,?,?)').bind(key, name, Date.now()).run();
   return json({ path: '/media/' + key }, 201);
+}
+// Large files go from the browser straight to storage with a signed link, because the host limits
+// request size. They are checked here afterwards, and removed if they aren't what they should be.
+async function finishVideo(req, env) {
+  const b = await readBody(req, 500);
+  if (!video(b?.path)) return error('Upload the video again.');
+  const key = b.path.slice(7), file = await env.BUCKET.peek(key);
+  if (!file) return error('The video didn’t finish uploading. Try again.', 404);
+  if (file.size > 30000000 || String.fromCharCode(...file.start.slice(4, 8)) !== 'ftyp') {
+    await env.BUCKET.delete(key);
+    return error('Please upload a valid MP4 video under 30 MB.');
+  }
+  return json({ path: b.path });
 }
 
 // Everything here runs only for a signed-in owner; index.js checks the session first.
@@ -108,7 +117,12 @@ export async function adminRoutes(req, env, url) {
     return saveContent(db, b.revision, row.content, 'Undo: ' + row.label.replace(/^(Undo: )+/, ''));
   }
 
-  if (on('POST', '/photos') || on('POST', '/video')) return upload(req, env, url);
+  if (on('POST', '/photos')) return uploadPhoto(req, env, url);
+  if (on('POST', '/video/start')) {
+    const key = crypto.randomUUID() + '.mp4';
+    return json({ path: '/media/' + key, url: await env.BUCKET.uploadLink(key) }, 201);
+  }
+  if (on('POST', '/video/finish')) return finishVideo(req, env);
   if (on('GET', '/photos')) {
     const { results } = await db.prepare('SELECT key,name,added FROM photos ORDER BY added DESC').all();
     return json({ photos: results.map((r) => ({ path: '/media/' + r.key, name: r.name, added: r.added })) });

@@ -85,7 +85,7 @@ export async function authRoutes(req, env, path) {
       .bind(await hashPassword(b.password), expected, Date.now())
       .first();
     if (!row) return error('That setup code has already been used. Put a new one in the hosting settings.', 403);
-    await db.prepare("INSERT OR IGNORE INTO portal(id,owner) VALUES(1,'owner')").run();
+    await db.prepare("INSERT INTO portal(id,owner) VALUES(1,'owner') ON CONFLICT(id) DO NOTHING").run();
     await db.prepare('DELETE FROM sessions').run();
     return json({ ok: true }, 200, { 'Set-Cookie': await newSession(db) });
   }

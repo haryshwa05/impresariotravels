@@ -15,8 +15,8 @@ import { indiaToday } from './helpers.js';
 
 const fileKey = 'impresario.saved.v1';
 
-// The Worker embeds the page's data as JSON in <head>. The browser reads that same data, so
-// hydration starts from exactly what the server rendered. `next dev` has no Worker, so it falls
+// The server embeds the page's data as JSON in <head>. The browser reads that same data, so
+// hydration starts from exactly what the server rendered. `next dev` has no server, so it falls
 // back to the starter catalogue.
 let cached;
 export function readBoot() {

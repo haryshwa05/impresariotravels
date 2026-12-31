@@ -6,7 +6,7 @@ import { defaults, photos, thumb, imagePath } from '../app/content.js';
 
 // Asks as the signed-in owner unless told otherwise.
 async function makeSite() {
-  const env = newEnv(), cookie = await signIn(env);
+  const env = await newEnv(), cookie = await signIn(env);
   return async (path, method = 'GET', body, identity = 'owner', from = origin) => {
     const file = body instanceof Uint8Array;
     const headers = { origin: from, 'content-type': file ? 'image/webp' : 'application/json' };

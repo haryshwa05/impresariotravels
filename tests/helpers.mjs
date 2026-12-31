@@ -1,57 +1,34 @@
 import { readFileSync, readdirSync } from 'node:fs';
-import { DatabaseSync } from 'node:sqlite';
-import worker from '../node_modules/.cache/impresario/worker.mjs';
+import { PGlite } from '@electric-sql/pglite';
+import { fakeStorage } from '../scripts/fake-storage.mjs';
+import { liteClient } from '../scripts/pglite.mjs';
+import server from '../node_modules/.cache/impresario/index.cjs';
+import db from '../node_modules/.cache/impresario/db.cjs';
+import files from '../node_modules/.cache/impresario/storage.cjs';
+import setup from '../node_modules/.cache/impresario/setup.cjs';
 
+const site = server.default;
 export const origin = 'https://travel.test';
-// Applies the real migrations in order, so tests run against the schema production gets.
-export function database(upTo = Infinity) {
-  const db = new DatabaseSync(':memory:');
-  const files = readdirSync('drizzle').filter((f) => f.endsWith('.sql')).sort();
-  const migrate = (from, to) => files.slice(from, to).forEach((f) => db.exec(readFileSync('drizzle/' + f, 'utf8')));
-  migrate(0, upTo);
-  return {
-    raw: db,
-    finish: () => migrate(upTo),
-    async batch(statements) {
-      db.exec('BEGIN');
-      try {
-        const out = statements.map((s) => s.run());
-        db.exec('COMMIT');
-        return out;
-      } catch (e) {
-        db.exec('ROLLBACK');
-        throw e;
-      }
-    },
-    prepare(sql) {
-      let args = [];
-      const stmt = db.prepare(sql);
-      return {
-        bind(...a) { args = a; return this; },
-        first() { return stmt.get(...args) ?? null; },
-        all() { return { results: stmt.all(...args) }; },
-        run() { return { meta: stmt.run(...args) }; },
-      };
-    },
-  };
+export const migrations = readdirSync('db/migrations').filter((f) => f.endsWith('.sql')).sort().map((name) => ({ name, sql: readFileSync('db/migrations/' + name, 'utf8') }));
+export const { migrate } = setup;
+
+// One real Postgres per test file. Each environment gets its own schema, built by the real migrations.
+const lite = await PGlite.create();
+let made = 0;
+export async function database() {
+  const schema = 'test' + ++made;
+  await lite.query('CREATE SCHEMA ' + schema);
+  const client = liteClient(lite, schema);
+  await migrate(client, migrations);
+  return { ...db.database(client), client, raw: async (sql, ...args) => (await client.query(sql, args)).rows };
 }
 export function bucket() {
-  const objects = new Map();
-  return {
-    objects,
-    async put(key, body) { objects.set(key, { body, size: body.byteLength }); },
-    async get(key, options) {
-      const o = objects.get(key);
-      if (!o) return null;
-      const r = options?.range;
-      return r ? { body: o.body.slice(r.offset, r.offset + r.length), size: o.size } : o;
-    },
-    async head(key) { return objects.get(key) ?? null; },
-    async delete(keys) { [keys].flat().forEach((k) => objects.delete(k)); },
-  };
+  const fake = fakeStorage('test-secret');
+  const send = (url, init) => fake.handle(new Request(url, init));
+  return { ...files.storage('https://files.test', 'test-secret', send), objects: fake.files, send };
 }
-export const newEnv = (extra = {}) => ({ DB: database(), BUCKET: bucket(), ...extra });
-export const visit = (env, path, init = {}) => worker.fetch(new Request(origin + path, init), env);
+export const newEnv = async (extra = {}) => ({ DB: await database(), BUCKET: bucket(), ...extra });
+export const visit = (env, path, init = {}) => site.fetch(new Request(origin + path, init), env);
 export const post = (env, path, body, { method = 'POST', headers = {}, cookie } = {}) =>
   visit(env, path, {
     method,

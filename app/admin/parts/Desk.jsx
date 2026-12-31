@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Copy, ExternalLink, FileText, Link2, Link2Off, MessageCircle, Pencil, Plus, RefreshCw, Trash2, Upload, X } from 'lucide-react';
 import { indiaToday, longDate, money, waLink } from '../../site/helpers.js';
-import { api } from './api.js';
+import { api, sendFile } from './api.js';
 import { Group, Lines, Picker, Problem, Rows, SaveBar, Text } from './ui.jsx';
 
 const daysFrom = (date, n) => new Date(Date.parse(date) + n * 86400000).toISOString().slice(0, 10);
@@ -124,8 +124,7 @@ function Documents({ trip, reload, act }) {
     for (const file of files) {
       try {
         if (file.size > 10000000) throw Error('Choose a file under 10 MB.');
-        // Sent as plain bytes: the server decides the real type from the file's contents.
-        await api('/document?trip=' + trip.id + '&name=' + encodeURIComponent(file.name.slice(0, 120)), 'POST', new Blob([file], { type: 'application/octet-stream' }));
+        await sendFile('document', file, { trip: trip.id, name: file.name.slice(0, 120) });
       } catch (err) {
         problems.push(file.name + ': ' + err.message);
       }

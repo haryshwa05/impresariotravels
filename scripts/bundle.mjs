@@ -1,25 +1,23 @@
 import { build } from 'esbuild';
-// Bundles the Worker together with the React components it renders and the HTML shell from Next.js.
-export const bundleWorker = ({ shell, outfile, ...options }) =>
+// Bundles the server with the React components it renders and the HTML pages Next.js built.
+export const bundleServer = ({ entry, shell, admin, outfile, ...options }) =>
   build({
-    entryPoints: ['worker/index.js'],
+    entryPoints: [entry],
     outfile,
     bundle: true,
-    format: 'esm',
-    platform: 'browser',
-    target: 'es2022',
-    conditions: ['workerd', 'worker', 'browser'],
-    external: ['node:*'],
+    format: 'cjs',
+    platform: 'node',
+    target: 'node24',
+    external: ['pg-native', 'cloudflare:sockets'],
     jsx: 'automatic',
-    minify: true,
     define: { 'process.env.NODE_ENV': '"production"' },
     logLevel: 'warning',
     plugins: [
       {
-        name: 'shell',
+        name: 'pages',
         setup(b) {
-          b.onResolve({ filter: /^virtual:shell$/ }, () => ({ path: 'shell', namespace: 'shell' }));
-          b.onLoad({ filter: /.*/, namespace: 'shell' }, () => ({ contents: shell, loader: 'text' }));
+          b.onResolve({ filter: /^virtual:(shell|admin)$/ }, ({ path }) => ({ path, namespace: 'pages' }));
+          b.onLoad({ filter: /.*/, namespace: 'pages' }, ({ path }) => ({ contents: path === 'virtual:shell' ? shell : admin, loader: 'text' }));
         },
       },
     ],

@@ -41,7 +41,7 @@ function VideoField({ value, set }) {
     if (file.type !== 'video/mp4' || file.size > 30000000) return fail('Choose an MP4 video under 30 MB.');
     wait(true);
     try {
-      set((await api('/video', 'POST', file)).path);
+      set((await sendFile('video', file)).path);
     } catch (err) {
       fail(err.message);
     } finally {

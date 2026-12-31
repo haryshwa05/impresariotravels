@@ -1,11 +1,10 @@
+.local/
+.vercel/
 node_modules/
 .next/
 dist/
 out/
-.wrangler/
-.dev.vars*
 .env*
 !.env.example
-.sites-runtime/
 *.log
 *.tsbuildinfo

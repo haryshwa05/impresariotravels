@@ -1,3 +1,4 @@
+import adminPage from 'virtual:admin';
 import { indiaToday } from '../app/site/helpers.js';
 import { adminRoutes, previewContent } from './admin.js';
 import { authRoutes, session } from './auth.js';
@@ -50,25 +51,6 @@ async function publicPage(req, env, url) {
   return new Response(html, { status, headers: pageHeaders });
 }
 
-// Safari will not play a video unless the server answers byte-range requests.
-async function movie(req, key, env) {
-  const info = await env.BUCKET.head(key);
-  if (!info) return error('Not found', 404);
-  const headers = { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public,max-age=31536000,immutable' };
-  const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') || '');
-  if (!m || (!m[1] && !m[2])) {
-    const whole = await env.BUCKET.get(key);
-    return new Response(whole.body, { headers: { ...headers, 'Content-Length': String(info.size) } });
-  }
-  const start = m[1] ? +m[1] : Math.max(0, info.size - +m[2]);
-  const end = m[1] && m[2] ? Math.min(+m[2], info.size - 1) : info.size - 1;
-  if (start > end) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + info.size } });
-  const part = await env.BUCKET.get(key, { range: { offset: start, length: end - start + 1 } });
-  return new Response(part.body, {
-    status: 206,
-    headers: { ...headers, 'Content-Range': `bytes ${start}-${end}/${info.size}`, 'Content-Length': String(end - start + 1) },
-  });
-}
 // Shows the owner an unsaved tour exactly as visitors would see it.
 async function preview(env, req, url) {
   if (!(await session(req, env.DB))) return new Response(null, { status: 302, headers: { Location: '/admin/' } });
@@ -95,8 +77,13 @@ async function customerPage(env, url, [, kind, token, slash]) {
   return new Response(html, { status: { ok: 200, ended: 410, missing: 404 }[state], headers: { ...pageHeaders, ...privateHeaders } });
 }
 
-async function media(req, path, env) {
-  if (video(path)) return movie(req, path.slice(7), env);
+async function media(path, env) {
+  if (!env.BUCKET) return error('Not found', 404);
+  if (video(path)) {
+    // Storage serves the video itself, including the byte ranges Safari asks for.
+    const link = await env.BUCKET.link(path.slice(7), 7200);
+    return link ? new Response(null, { status: 302, headers: { Location: link, 'Cache-Control': 'private, max-age=3600' } }) : error('Not found', 404);
+  }
   // Uploads have a small copy for cards. Photos uploaded before that existed fall back to the original.
   const full = path.replace(/-sm\.webp$/, '.webp');
   if (!photo(full)) return error('Not found', 404);
@@ -106,13 +93,12 @@ async function media(req, path, env) {
         headers: {
           'Content-Type': 'image/webp',
           'X-Content-Type-Options': 'nosniff',
-          'Cache-Control': 'public,max-age=31536000,immutable',
+          'Cache-Control': 'public,max-age=31536000,s-maxage=31536000,immutable',
         },
       })
     : error('Not found', 404);
 }
 
-const isAsset = (path) => /^\/(?:_next|images|og|admin)(?:\/|$)/.test(path) || /\.(?!xml$|svg$|txt$)[a-z0-9]{2,8}$/i.test(path);
 async function handle(req, env, ctx) {
   const url = new URL(req.url),
     path = url.pathname,
@@ -120,22 +106,15 @@ async function handle(req, env, ctx) {
     db = env.DB;
   if (!path.startsWith('/api/')) {
     if (method !== 'GET' && method !== 'HEAD') return error('Not found', 404);
-    if (path.startsWith('/media/')) return media(req, path, env);
+    if (path.startsWith('/media/')) return media(path, env);
+    if (path === '/admin/') return new Response(adminPage, { headers: { ...pageHeaders, 'Cache-Control': 'no-store' } });
+    if (path === '/admin') return new Response(null, { status: 308, headers: { Location: '/admin/' } });
+    if (!db && /^\/(?:admin|quote|trip)\//.test(path)) return error('Not found', 404);
     if (path === '/admin/preview/' || path === '/admin/preview-map.svg') return preview(env, req, url);
     const link = path.match(new RegExp('^/(quote|trip)/(' + tokenPattern + ')(/)?$'));
     if (link) return customerPage(env, url, link);
     const doc = path.match(new RegExp('^/trip/(' + tokenPattern + ')/doc/([0-9a-f-]{36})$'));
     if (doc) return tripDocument(env, doc[1], doc[2]);
-    if (isAsset(path) && env.ASSETS) {
-      const res = await env.ASSETS.fetch(req);
-      if (res.status !== 404) {
-        if (!path.startsWith('/admin')) return res;
-        const page = new Response(res.body, res);
-        for (const [k, v] of Object.entries(pageHeaders)) if (k !== 'Content-Type') page.headers.set(k, v);
-        page.headers.set('Cache-Control', 'no-store');
-        return page;
-      }
-    }
     return publicPage(req, env, url);
   }
   if (
@@ -143,6 +122,11 @@ async function handle(req, env, ctx) {
     (req.headers.get('origin') !== url.origin || req.headers.get('sec-fetch-site') === 'cross-site')
   )
     return error('Invalid request origin', 403);
+  if (!db) {
+    if (path === '/api/enquiries') return error('Online enquiries aren’t connected yet. Please call or WhatsApp ' + (await loadContent(null)).content.info.phone + '.', 503);
+    if (path !== '/api/content') return error('The database isn’t connected yet. See the README.', 503);
+  }
+  if (method === 'GET' && path === '/api/health') return (await db.prepare('SELECT 1 AS ok').first()) && json({ ok: true });
   if (method === 'GET' && path === '/api/content') {
     const { content } = await loadContent(db);
     return json({ content: publicContent(content, indiaToday()) });

@@ -1,4 +1,4 @@
-// AI trip planner. Off unless ANTHROPIC_API_KEY is set. The key never leaves the Worker.
+// AI trip planner. Off unless ANTHROPIC_API_KEY is set. The key never leaves the server.
 import Anthropic from '@anthropic-ai/sdk';
 import { error, json, readBody } from './http.js';
 import { allow, clientAddress } from './limits.js';
@@ -13,7 +13,7 @@ const MAX_TOKENS = 9000; // includes the model's own thinking
 const INPUT_CEILING = 20000; // well above the largest prompt built below
 const PER_ADDRESS = [12, 3600];
 
-export const plannerReady = (env) => typeof env.ANTHROPIC_API_KEY === 'string' && env.ANTHROPIC_API_KEY.length > 10;
+export const plannerReady = (env) => !!env.DB && typeof env.ANTHROPIC_API_KEY === 'string' && env.ANTHROPIC_API_KEY.length > 10;
 const setting = (value, fallback) => (Number.isFinite(+value) && value !== '' && value != null && +value >= 0 ? +value : fallback);
 const micro = (model, input, output) => {
   const [i, o] = PRICES[model] || UNKNOWN;
@@ -26,9 +26,9 @@ async function reserve(db, amount, cap) {
   const key = 'ai-spend:' + new Date().toISOString().slice(0, 7);
   if (amount > cap) return null;
   const row = await db
-    .prepare('INSERT INTO limits(key,count,reset) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET count=count+excluded.count WHERE count+excluded.count<=? RETURNING count')
+    .prepare('INSERT INTO limits(key,count,reset) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET count=limits.count+excluded.count WHERE limits.count+excluded.count<=? RETURNING count')
     .bind(key, amount, Date.now() + 40 * 86400000, cap).first();
-  return row && ((used) => db.prepare('UPDATE limits SET count=MAX(0,count-?) WHERE key=?').bind(amount - Math.min(used, amount), key).run());
+  return row && ((used) => db.prepare('UPDATE limits SET count=GREATEST(0,count-?) WHERE key=?').bind(amount - Math.min(used, amount), key).run());
 }
 
 const text = { type: 'string' };

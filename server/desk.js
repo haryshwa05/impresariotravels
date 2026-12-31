@@ -74,17 +74,10 @@ const documentTypes = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/pn
 export async function tripDocument(env, token, id) {
   const { state, row } = await customerView(env, 'trip', token);
   const doc = state === 'ok' && (await env.DB.prepare('SELECT * FROM documents WHERE id=? AND trip=?').bind(id, row.id).first());
-  const file = doc && (await env.BUCKET.get('private/' + row.id + '/' + doc.id));
+  // The storage link lasts a minute, just long enough to start the download.
+  const file = doc && (await env.BUCKET.link('private/' + row.id + '/' + doc.id, 60, doc.name));
   if (!file) return error('This document isn’t available.', 404);
-  const plain = doc.name.replace(/[^\w .()-]/g, '_');
-  return new Response(file.body, {
-    headers: {
-      'Content-Type': doc.type,
-      'Content-Disposition': `attachment; filename="${plain}"; filename*=UTF-8''${encodeURIComponent(doc.name).replace(/['()*]/g, (c) => '%' + c.charCodeAt(0).toString(16))}`,
-      'Content-Security-Policy': "default-src 'none'; sandbox",
-      ...privateHeaders,
-    },
-  });
+  return new Response(null, { status: 302, headers: { Location: file, ...privateHeaders } });
 }
 export const privateHeaders = {
   'Cache-Control': 'private, no-store',
@@ -144,7 +137,7 @@ export async function deskRoutes(req, env, url, path) {
       payments: provider(env) ? 'test' : 'off',
     });
   }
-  if (method === 'POST' && path === '/document') return uploadDocument(req, env, url);
+  if (method === 'POST' && (path === '/document/start' || path === '/document/finish')) return uploadDocument(req, env, path.endsWith('start'));
   if (method === 'DELETE' && path === '/document') {
     const b = await readBody(req, 500);
     const doc = await db.prepare('DELETE FROM documents WHERE id=? RETURNING *').bind(String(b?.id || '')).first();
@@ -195,22 +188,30 @@ export async function deskRoutes(req, env, url, path) {
   return result.meta.changes ? json({ ok: true }) : error('Not found', 404);
 }
 
-async function uploadDocument(req, env, url) {
-  const trip = await env.DB.prepare('SELECT id FROM trips WHERE id=?').bind(url.searchParams.get('trip') || '').first();
+// The browser sends the file straight to storage with a signed link, then calls finish.
+async function uploadDocument(req, env, start) {
+  const db = env.DB, b = await readBody(req, 2000);
+  const trip = await db.prepare('SELECT id FROM trips WHERE id=?').bind(String(b?.trip || '')).first();
   if (!trip) return error('Save the trip before adding documents.', 404);
-  if ((await docsFor(env.DB, trip.id)).length >= 30) return error('A trip can hold 30 documents.');
-  if (+req.headers.get('content-length') > 10000000) return error('Choose a file under 10 MB.');
-  const bytes = await req.arrayBuffer();
-  if (bytes.byteLength > 10000000) return error('Choose a file under 10 MB.');
+  if ((await docsFor(db, trip.id)).length >= 30) return error('A trip can hold 30 documents.');
+  if (start) {
+    const id = crypto.randomUUID();
+    return json({ id, url: await env.BUCKET.uploadLink('private/' + trip.id + '/' + id) }, 201);
+  }
+  if (!/^[0-9a-f-]{36}$/.test(b.id) || (await db.prepare('SELECT id FROM documents WHERE id=?').bind(b.id).first())) return error('Upload the document again.');
+  const key = 'private/' + trip.id + '/' + b.id, file = await env.BUCKET.peek(key);
+  if (!file) return error('The document didn’t finish uploading. Try again.', 404);
   // Decide the type from the file itself, not from what the browser or file name claims.
-  const h = String.fromCharCode(...new Uint8Array(bytes, 0, Math.min(12, bytes.byteLength)));
+  const h = String.fromCharCode(...file.start.slice(0, 12));
   const type = h.startsWith('%PDF-') ? 'application/pdf' : h.startsWith('\xff\xd8\xff') ? 'image/jpeg' : h.startsWith('\x89PNG\r\n\x1a\n') ? 'image/png'
     : h.startsWith('RIFF') && h.slice(8) === 'WEBP' ? 'image/webp' : null;
-  if (!type) return error('Choose a PDF, JPG, PNG or WebP file.');
-  const base = (url.searchParams.get('name') || 'Document').replace(/[\x00-\x1f\x7f/\\]/g, '').replace(/\.(pdf|jpe?g|png|webp)$/i, '').trim().slice(0, 100) || 'Document';
-  const doc = { id: crypto.randomUUID(), name: base + '.' + documentTypes[type], type, size: bytes.byteLength };
-  await env.BUCKET.put('private/' + trip.id + '/' + doc.id, bytes, { httpMetadata: { contentType: type } });
-  await env.DB.prepare('INSERT INTO documents(id,trip,name,type,size,added) VALUES(?,?,?,?,?,?)').bind(doc.id, trip.id, doc.name, type, doc.size, Date.now()).run();
-  await env.DB.prepare('UPDATE trips SET updated=? WHERE id=?').bind(Date.now(), trip.id).run();
+  if (!type || file.size > 10000000) {
+    await env.BUCKET.delete(key);
+    return error(type ? 'Choose a file under 10 MB.' : 'Choose a PDF, JPG, PNG or WebP file.');
+  }
+  const base = String(b.name || 'Document').replace(/[\x00-\x1f\x7f/\\]/g, '').replace(/\.(pdf|jpe?g|png|webp)$/i, '').trim().slice(0, 100) || 'Document';
+  const doc = { id: b.id, name: base + '.' + documentTypes[type], type, size: file.size };
+  await db.prepare('INSERT INTO documents(id,trip,name,type,size,added) VALUES(?,?,?,?,?,?)').bind(doc.id, trip.id, doc.name, type, doc.size, Date.now()).run();
+  await db.prepare('UPDATE trips SET updated=? WHERE id=?').bind(Date.now(), trip.id).run();
   return json(doc, 201);
 }

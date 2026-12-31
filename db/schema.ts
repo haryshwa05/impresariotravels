@@ -1,16 +1,20 @@
-import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { bigint, integer, pgTable, text } from 'drizzle-orm/pg-core';
 
-export const portal = sqliteTable('portal', {
+// Row-level security is on with no policies, so Supabase's public API can't read or change any table.
+// Only this site's server, which connects as the database owner, can.
+const time = (name: string) => bigint(name, { mode: 'number' }); // milliseconds
+
+export const portal = pgTable('portal', {
   id: integer('id').primaryKey(),
   // Kept from the first version. Sign-in now uses the auth table; this column is not trusted.
   owner: text('owner').notNull(),
   revision: integer('revision').notNull().default(0),
   content: text('content')
-});
+}).enableRLS();
 
-export const enquiries = sqliteTable('enquiries', {
+export const enquiries = pgTable('enquiries', {
   id: text('id').primaryKey(),
-  added: integer('added').notNull(),
+  added: time('added').notNull(),
   customer: text('customer').notNull(),
   status: text('status').notNull().default('New'),
   // Owner alert email: off | pending | sent | failed
@@ -18,89 +22,89 @@ export const enquiries = sqliteTable('enquiries', {
   notes: text('notes').notNull().default(''),
   followup: text('followup').notNull().default(''),
   quote: integer('quote')
-});
+}).enableRLS();
 
-export const limits = sqliteTable('limits', {
+export const limits = pgTable('limits', {
   key: text('key').primaryKey(),
-  count: integer('count').notNull(),
-  reset: integer('reset').notNull()
-});
+  count: time('count').notNull(),
+  reset: time('reset').notNull()
+}).enableRLS();
 
 // One row: the site has exactly one owner.
-export const auth = sqliteTable('auth', {
+export const auth = pgTable('auth', {
   id: integer('id').primaryKey(),
   password: text('password').notNull(),
   // Hash of the last setup code used, so each code works only once.
   code: text('code').notNull(),
-  changed: integer('changed').notNull()
-});
+  changed: time('changed').notNull()
+}).enableRLS();
 
-export const sessions = sqliteTable('sessions', {
+export const sessions = pgTable('sessions', {
   id: text('id').primaryKey(), // SHA-256 of the cookie value, never the value itself
-  created: integer('created').notNull(),
-  expires: integer('expires').notNull()
-});
+  created: time('created').notNull(),
+  expires: time('expires').notNull()
+}).enableRLS();
 
-export const settings = sqliteTable('settings', {
+export const settings = pgTable('settings', {
   key: text('key').primaryKey(),
   value: text('value').notNull()
-});
+}).enableRLS();
 
-export const history = sqliteTable('history', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  saved: integer('saved').notNull(),
+export const history = pgTable('history', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  saved: time('saved').notNull(),
   label: text('label').notNull(),
   content: text('content')
-});
+}).enableRLS();
 
-export const photos = sqliteTable('photos', {
+export const photos = pgTable('photos', {
   key: text('key').primaryKey(),
   name: text('name').notNull(),
-  added: integer('added').notNull()
-});
+  added: time('added').notNull()
+}).enableRLS();
 
 // Link tokens are stored readable so the owner can copy a link again. They are 256-bit random values.
-export const quotes = sqliteTable('quotes', {
+export const quotes = pgTable('quotes', {
   id: text('id').primaryKey(),
   token: text('token').notNull().unique(),
   enquiry: text('enquiry').notNull().default(''),
-  created: integer('created').notNull(),
-  updated: integer('updated').notNull(),
+  created: time('created').notNull(),
+  updated: time('updated').notNull(),
   version: integer('version').notNull().default(1),
   data: text('data').notNull(),
   expires: text('expires').notNull(), // last valid day in India, YYYY-MM-DD
   revoked: integer('revoked').notNull().default(0),
-  approved: integer('approved'), // time of approval; the quote cannot change afterwards
+  approved: time('approved'), // time of approval; the quote cannot change afterwards
   approver: text('approver').notNull().default('')
-});
+}).enableRLS();
 
-export const trips = sqliteTable('trips', {
+export const trips = pgTable('trips', {
   id: text('id').primaryKey(),
   token: text('token').notNull().unique(),
-  created: integer('created').notNull(),
-  updated: integer('updated').notNull(),
+  created: time('created').notNull(),
+  updated: time('updated').notNull(),
   data: text('data').notNull(),
   expires: text('expires').notNull(),
   revoked: integer('revoked').notNull().default(0)
-});
+}).enableRLS();
 
-// Files live in R2 under private/, which no public route can reach.
-export const documents = sqliteTable('documents', {
+// Files live in Supabase Storage under private/, which no public route can reach.
+export const documents = pgTable('documents', {
   id: text('id').primaryKey(),
   trip: text('trip').notNull(),
   name: text('name').notNull(),
   type: text('type').notNull(),
   size: integer('size').notNull(),
-  added: integer('added').notNull()
-});
+  added: time('added').notNull()
+}).enableRLS();
 
-export const payments = sqliteTable('payments', {
+export const payments = pgTable('payments', {
   id: text('id').primaryKey(),
   quote: text('quote').notNull().unique(),
   provider: text('provider').notNull(),
   amount: integer('amount').notNull(), // rupees
   status: text('status').notNull(), // pending | paid
   live: integer('live').notNull().default(0),
-  created: integer('created').notNull(),
-  updated: integer('updated').notNull()
-});
+  created: time('created').notNull(),
+  updated: time('updated').notNull()
+}).enableRLS();
