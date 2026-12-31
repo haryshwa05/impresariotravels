@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "next build --webpack && node scripts/package.mjs",
+    "vercel-build": "npm run build && npm run db:migrate",
     "dev": "node scripts/dev.mjs",
     "dev:ui": "next dev",
     "pretest": "node scripts/build-test-server.mjs",
